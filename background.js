@@ -3,6 +3,7 @@ const CAPTURE_FILE = "capture.js";
 const ICON_COMPAT_FILE = "icon-compat.js";
 const RUNNER_FILE = "runner.js";
 const TOOLBAR_FILE = "inpage-toolbar.js";
+const CAPTURE_GLASS_FILE = "glass-capture-vendor.js";
 const DESIGN_MD_FILE = "design-md.js";
 
 const FIGMA_CAPTURE_CONCURRENCY_KEY = "proxyFetchConcurrency";
@@ -1288,6 +1289,7 @@ chrome.action.onClicked.addListener(async (tab) => {
   try {
     // design-md.js is optional; a failure there must never block the toolbar.
     await injectScriptFile(tab.id, DESIGN_MD_FILE).catch(error => console.warn("design-md inject failed:", error));
+    await injectScriptFile(tab.id, CAPTURE_GLASS_FILE).catch(error => console.warn("Capture glass inject failed:", error));
     await injectScriptFile(tab.id, TOOLBAR_FILE);
   } catch (error) {
     console.error("Toolbar inject failed:", error);

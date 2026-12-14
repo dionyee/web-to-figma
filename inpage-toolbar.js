@@ -5,7 +5,7 @@ THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH RE
 */
 (() => {
   const ROOT_ID = "__figma_capture_toolbar__";
-  const TOOLBAR_VERSION = "1.9.128";
+  const TOOLBAR_VERSION = "1.9.128.1";
   const inspectorAgent = window !== window.top && window.__w2fInspectorAgent === true;
   const STYLE_ID = "__figma_capture_toolbar_style__";
   const STORAGE_PROXY_KEY = "enableAssetProxyFetch";
@@ -618,6 +618,7 @@ function annotateSettings(container, host, signal) {
   const captureButton = root.querySelector("#figmaCaptureBtn");
   const captureButtonLabel = root.querySelector(".button-label");
   const captureButtonSpinner = root.querySelector(".button-spinner");
+  let glassCapture = null;
   const widthInput = root.querySelector("#figmaCaptureWidth");
   const widthTrigger = root.querySelector("#figmaCaptureWidthTrigger");
   const widthValue = root.querySelector("#figmaCaptureWidthValue");
@@ -646,12 +647,13 @@ function annotateSettings(container, host, signal) {
     widthHint.textContent = invalid ? "请输入 320–7680px 的整数宽度。" : "";
     widthHint.classList.toggle("hidden", !invalid);
     captureButton.disabled = captureBusy || invalid;
+    glassCapture?.update(captureButtonLabel.textContent, invalid || (captureBusy && !inlineCapture));
     selectElementButton.disabled = captureBusy;
     for (const button of root.querySelectorAll('[data-action="page"]')) button.disabled = captureBusy || invalid;
     for (const button of root.querySelectorAll('[data-action="element"]')) button.disabled = captureBusy;
   }
 
-  function setStatus(text, kind = "") {
+  function setStatus(text, kind = "", {copied = kind === "success"} = {}) {
     status.classList.remove("success", "error");
     if (kind) status.classList.add(kind);
     status.replaceChildren();
@@ -661,7 +663,7 @@ function annotateSettings(container, host, signal) {
       const detail = document.createElement('span');
       detail.textContent = text;
       status.append(title, detail);
-      if (kind === 'success') {
+      if (copied) {
         const action = document.createElement('button');
         action.type = 'button';
         action.className = 'status-action';
@@ -675,9 +677,12 @@ function annotateSettings(container, host, signal) {
 
   function setButtonLabel(text) {
     captureButtonLabel.textContent = text;
+    const invalid = Number.isNaN(getCaptureWidth());
+    glassCapture?.update(text, invalid || (captureBusy && !inlineCapture));
   }
 
   let captureBusy = false;
+  let inlineCapture = false;
   let currentRequestId = null;
   let keepAliveTimer = null;
   let lastScope = "page";
@@ -736,7 +741,8 @@ function annotateSettings(container, host, signal) {
   }
   const onProgress = message => {
     if (message?.type !== "FIGMA_CAPTURE_PROGRESS" || !captureBusy || message.requestId !== currentRequestId) return;
-    showSession(message.phase, message.text);
+    if (inlineCapture) setStatus(message.text);
+    else showSession(message.phase, message.text);
   };
   chrome.runtime.onMessage.addListener(onProgress);
   window.__webToFigmaToolbar = {
@@ -1046,11 +1052,12 @@ function annotateSettings(container, host, signal) {
     syncModeUI();
   });
 
-  async function startCapture(scope = "page") {
-    if (captureBusy || refreshButton.disabled) return;
+  async function startCapture(scope = "page", {inlineStatus = false} = {}) {
+    if (captureBusy || refreshButton.disabled) return false;
     const captureWidth = scope === "element" ? null : getCaptureWidth();
-    if (Number.isNaN(captureWidth)) { customWidth.focus(); updateWidthUI(); return; }
-    if (root.dispatchEvent(new CustomEvent('w2f-before-capture',{cancelable:true})) === false) return;
+    if (Number.isNaN(captureWidth)) { customWidth.focus(); updateWidthUI(); return false; }
+    if (root.dispatchEvent(new CustomEvent('w2f-before-capture',{cancelable:true})) === false) return false;
+    inlineCapture = inlineStatus;
     lastScope = scope;
     currentRequestId = crypto.randomUUID?.() || `capture-${Date.now()}-${Math.random().toString(36).slice(2)}`;
     const iframeMode = targetSelect.value.startsWith("frame:");
@@ -1061,33 +1068,38 @@ function annotateSettings(container, host, signal) {
       enhanceSvg: svgToggle.checked, captureWidth,
     };
     setCaptureBusy(true);
-    showSession("working", scope === "element" ? "正在准备元素选择…" : "正在准备采集…");
+    const progress = scope === "element" ? "正在准备元素选择…" : "正在准备采集…";
+    if (inlineStatus) setStatus(progress);
+    else showSession("working", progress);
     try {
       const response = await chrome.runtime.sendMessage(message);
       if (!response?.ok) throw new Error(response?.error || "后台未返回结果，请刷新网页重试");
       if (response.cancelled) {
-        showSession("idle", "已退出选择，剪贴板保持原内容");
+        if (!inlineStatus) showSession("idle", "已退出选择，剪贴板保持原内容");
         setStatus("已退出元素选择，可重新选择或采集整页。");
       } else {
         const label = response.mode === "element" ? "所选元素" : response.mode === "iframe" ? "完整页面" : "页面";
-        showSession("success", label + "已复制，去 Figma 粘贴");
+        if (!inlineStatus) showSession("success", label + "已复制，去 Figma 粘贴");
         setStatus(label + "已复制，去 Figma 粘贴。", "success");
         if (response.warnings?.length) {
           const text = "已复制，部分内容需检查：" + response.warnings.join("；");
-          showSession("success", text);
-          setStatus(text, "error");
+          if (!inlineStatus) showSession("success", text);
+          setStatus(text, "error", {copied: inlineStatus});
         }
       }
       if (response.viewportWarning) {
         const text = (response.cancelled ? "已退出选择；" : "已复制；") + response.viewportWarning;
-        showSession(response.cancelled ? "idle" : "success", text);
-        setStatus(text, "error");
+        if (!inlineStatus) showSession(response.cancelled ? "idle" : "success", text);
+        setStatus(text, "error", {copied: inlineStatus && !response.cancelled});
       }
+      return !response.cancelled;
     } catch (error) {
       const text = error?.message || String(error);
-      showSession("error", "采集失败：" + text);
+      if (!inlineStatus) showSession("error", "采集失败：" + text);
       setStatus("采集失败：" + text, "error");
+      return false;
     } finally {
+      inlineCapture = false;
       setCaptureBusy(false);
       currentRequestId = null;
       root.dispatchEvent(new CustomEvent('w2f-after-capture'));
@@ -2070,6 +2082,102 @@ function annotateSettings(container, host, signal) {
   syncNavigation();
   syncModeUI();
   updateWidthUI();
+  if (!inspectorAgent && window.__w2fCaptureGlass) {
+    glassCapture = installGlassCaptureButton(captureButton, async () => {
+      if (!assetBrowser.host.hidden) assetBrowser.close();
+      if (!await startCapture("page", {inlineStatus: true})) throw new Error("采集未完成");
+    }, lifecycle.signal);
+    updateWidthUI();
+  }
+
+  function installGlassCaptureButton(fallback, onAction, signal) {
+    const {createElement, createRoot, flushSync, GlassActionButton, css} = window.__w2fCaptureGlass;
+    const host = document.createElement("span");
+    host.dataset.figmaCaptureIgnore = "1";
+    host.dataset.w2fGlassCapture = "";
+    host.style.cssText = "display:block;min-width:0;height:36px";
+    const fallbackDisplay = fallback.style.display;
+    let reactRoot, disposed = false;
+    let currentLabel, currentDisabled;
+
+    function dispose() {
+      if (disposed) return;
+      disposed = true;
+      const restoreFocus = document.activeElement === host;
+      try {
+        reactRoot?.unmount();
+      } finally {
+        host.remove();
+        fallback.style.display = fallbackDisplay;
+        if (restoreFocus && !signal.aborted) fallback.focus({preventScroll: true});
+      }
+    }
+
+    function update(label, disabled) {
+      if (disposed || (label === currentLabel && disabled === currentDisabled)) return;
+      currentLabel = label;
+      currentDisabled = disabled;
+      reactRoot.render(createElement(GlassActionButton, {
+        className: "w2f-glass-action",
+        material: "tinted",
+        size: "sm",
+        disabled,
+        pendingLabel: "采集中…",
+        successLabel: "已复制",
+        errorLabel: "重试采集",
+        resetAfter: 1450,
+        onAction,
+        "aria-label": label,
+      }, label));
+    }
+
+    try {
+      const shadow = host.attachShadow({mode: "open"});
+      const sheet = new CSSStyleSheet();
+      sheet.replaceSync(css + `
+        :host { font: inherit; }
+        .w2f-glass-action {
+          box-sizing: border-box;
+          position: relative;
+          isolation: isolate;
+          width: 100%;
+          height: 36px;
+          padding-left: 13px;
+          padding-block: 0;
+          border: 1px solid #484a51;
+          background-color: #25262b;
+          color: #fff;
+          font: 600 13px/1.4 system-ui, sans-serif;
+          text-align: left;
+          box-shadow: inset 0 1px 0 #fff3, 0 2px 6px #1113;
+        }
+        .w2f-glass-action:hover:not(:disabled) { background-color: #34363e; }
+        .w2f-glass-action[data-glass-ready] { background-color: transparent !important; }
+        .w2f-glass-action:focus-visible { outline: 2px solid #297afa; outline-offset: 2px; }
+        .w2f-glass-action > [data-glass-drop] { top: 1px; }
+        .w2f-glass-action > [data-glass-fallback] { background: currentColor; }
+      `);
+      shadow.adoptedStyleSheets = [sheet];
+      fallback.before(host);
+      reactRoot = createRoot(shadow, {onUncaughtError(error) {
+        console.warn("Capture glass unavailable:", error);
+        queueMicrotask(dispose);
+      }});
+      flushSync(() => update(captureButtonLabel.textContent, fallback.disabled));
+      const button = shadow.querySelector("button");
+      if (!button) { dispose(); return null; }
+      const hadFocus = document.activeElement === fallback;
+      fallback.style.display = "none";
+      if (hadFocus) button.focus({preventScroll: true});
+      signal.addEventListener("abort", dispose, {once: true});
+      return {update};
+    } catch (error) {
+      console.warn("Capture glass unavailable:", error);
+      dispose();
+      return null;
+    }
+  }
+
 // Independently implemented page asset browser; no competitor runtime is used.
 function installPageAssets(root, signal, isBusy, closeToolbar) {
   const icon = ic('image');
