@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>Clipboard writer</title>
+  <style>
+    #clipboard-surface { position: fixed; left: 0; top: 0; opacity: 0; pointer-events: none; }
+  </style>
+</head>
+<body>
+  <textarea id="clipboard-text"></textarea>
+  <div id="clipboard-surface" contenteditable="true"></div>
+  <script src="clipboard.js"></script>
+</body>
+</html>
