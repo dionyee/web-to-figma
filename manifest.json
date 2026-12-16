@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Web to Figma",
-  "version": "1.9.128.1",
+  "version": "1.9.138",
   "description": "一键采集网页页面、元素和图片素材，并导入 Figma。支持自定义页面宽度及 SVG 图标增强。",
   "permissions": [
     "activeTab",
@@ -19,6 +19,7 @@
   },
   "icons": {
     "16": "logo/icon16.png",
+    "32": "logo/icon32.png",
     "48": "logo/icon48.png",
     "128": "logo/icon128.png"
   },

@@ -1,6 +1,19 @@
 (async () => {
   const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
   const options = window.__webToFigmaCaptureOptions || {};
+  const controller = options.controller = new AbortController();
+  const {signal} = controller;
+  // Stop waiting for shared proxy requests without cancelling other tabs' work.
+  options.waitForResource = promise => {
+    const aborted = () => rejectWait(signal.reason);
+    let rejectWait;
+    const interrupted = new Promise((_, reject) => {
+      rejectWait = reject;
+      if (signal.aborted) aborted();
+      else signal.addEventListener("abort", aborted, {once: true});
+    });
+    return Promise.race([promise, interrupted]).finally(() => signal.removeEventListener("abort", aborted));
+  };
   const selector = options.selector || "body";
   const fullPage = selector === "body" || selector === "html";
   const iconCompat = options.enhanceSvg ? window.__webToFigmaIconCompat : null;
@@ -10,7 +23,8 @@
   const preparation = { scrollRegions: 0, scrollSteps: 0, recoveredContainers: 0, warnings: [], mode: fullPage ? "lazy-scroll" : "element" };
   const savedScrolls = [];
   const capturedRoots = [];
-  let serializationRestore;
+  let serializationRestore, contentAdded = false;
+  const imageAttrs = new Map();
   let scrollObserver, removedContent = 0;
   const instantScroll = (el, x, y) => el?.scrollTo({ left: x, top: y, behavior: "instant" });
   const ignored = el => {
@@ -69,7 +83,12 @@
     return r.width > 0 && r.height > 0 && s.display !== "none" && s.visibility !== "hidden" && s.opacity !== "0";
   }));
   if (fullPage && hasVisibleDialog) preparation.mode = "preserve-dialog";
+  const inPosition = () => Math.abs(scrollX - originalX) <= 1 && Math.abs(scrollY - originalY) <= 1 && savedScrolls.every(state => {
+    const el = resolveScroll(state);
+    return el === state.el && Math.abs(el.scrollLeft - state.x) <= 1 && Math.abs(el.scrollTop - state.y) <= 1;
+  });
   const restoreScrolls = async () => {
+    if (inPosition()) return true;
     let stable = 0;
     for (let pass = 0; pass < 5; pass++) {
       window.scrollTo({ left: originalX, top: originalY, behavior: "instant" });
@@ -101,13 +120,13 @@
   if (!window.figma?.serializeForDesign || !window.figma?.copyPayloadForDesign) {
     throw new Error("采集器接口不可用，请刷新网页重试");
   }
-  const assertViewport = async () => {
-    const validation = await chrome.runtime.sendMessage({ type: "FIGMA_CAPTURE_VALIDATE_VIEWPORT" });
+  const assertViewport = async (commit = false) => {
+    const validation = await chrome.runtime.sendMessage({ type: "FIGMA_CAPTURE_VALIDATE_VIEWPORT", requestId: options.requestId, commit });
     if (!validation?.ok) throw new Error(validation?.error || "采集宽度校验失败");
   };
   try {
     await assertViewport();
-    await phase(options.enhanceSvg ? "正在准备 SVG 和页面资源…" : "正在准备页面资源…");
+    if (!options.skipPreparation && fullPage) await phase("正在加载页面内容…");
     if (Number.isInteger(options.captureWidth)) {
       const style = document.createElement("style");
       style.id = viewportStyleId;
@@ -122,16 +141,19 @@
       scrollObserver = new MutationObserver(records => {
         for (const record of records) {
           if (record.target.parentElement?.closest('[data-h2d-ignore="true"],#__figma_capture_toolbar__')) continue;
+          if (record.addedNodes.length) contentAdded = true;
           for (const node of record.removedNodes) if ((node.textContent || "").trim().length > 2 || node.nodeName === "IMG") removedContent++;
         }
       });
       scrollObserver.observe(document.documentElement, { childList: true, subtree: true });
+      for (const root of capturedRoots) if (root !== document) scrollObserver.observe(root, { childList: true, subtree: true });
       // Bounded preparation of real scroll containers; no viewport/zoom changes.
-      const seen = new Set(), queue = [];
+      const seen = new WeakSet(), queue = [];
       const discover = root => {
         for (const el of root.querySelectorAll("*")) {
+          if (ignored(el)) continue;
           if (el.shadowRoot) discover(el.shadowRoot);
-          if (seen.has(el) || ignored(el) || el.matches('textarea,select,[contenteditable="true"],[role="listbox"],[role="combobox"]')) continue;
+          if (seen.has(el) || el.matches('textarea,select,[contenteditable="true"],[role="listbox"],[role="combobox"]')) continue;
           const s = getComputedStyle(el);
           if (el === document.scrollingElement || (el.clientWidth > 60 && el.clientHeight > 60 && s.display !== "none" && s.visibility !== "hidden" &&
             ((el.scrollHeight > el.clientHeight + 2 && /(auto|scroll)/.test(s.overflowY)) ||
@@ -139,32 +161,38 @@
         }
       };
       discover(document);
+      let nextReport = performance.now() + 750;
       const deadline = performance.now() + 15000;
       for (let index = 0; index < queue.length && index < 16; index++) {
         const el = queue[index];
         if (!el.isConnected) continue;
         remember(el);
         preparation.scrollRegions++;
-        if (el.scrollLeft || el.scrollTop) { instantScroll(el, 0, 0); await delay(160); }
+        if (el.scrollLeft || el.scrollTop) { instantScroll(el, 0, 0); await settleFrames(); }
         for (const axis of ["y", "x"]) {
           let stable = 0, lastExtent = -1, reached = false;
           for (let step = 0; step < 70 && performance.now() < deadline; step++) {
+            signal.throwIfAborted();
             const extent = Math.max(0, axis === "y" ? el.scrollHeight - el.clientHeight : el.scrollWidth - el.clientWidth);
             const position = axis === "y" ? el.scrollTop : el.scrollLeft;
             if (position >= extent - 1) {
               stable = extent === lastExtent ? stable + 1 : 0; lastExtent = extent;
               if (stable >= 2 || extent === 0) { reached = true; break; }
-              await delay(160); continue;
+              await delay(90); continue;
             }
             stable = 0;
             const next = Math.min(extent, position + Math.max(160, (axis === "y" ? el.clientHeight : el.clientWidth) * .8));
             instantScroll(el, axis === "x" ? next : el.scrollLeft, axis === "y" ? next : el.scrollTop);
             preparation.scrollSteps++;
-            await delay(160);
+            if (performance.now() >= nextReport) {
+              void phase(`正在加载内容 · 已滚动 ${preparation.scrollSteps} 次`);
+              nextReport = performance.now() + 750;
+            }
+            await settleFrames();
           }
           if (!reached) preparation.warnings.push("滚动加载达到准备上限，部分内容可能未加载");
         }
-        discover(document);
+        if (contentAdded) { contentAdded = false; discover(document); }
         if (performance.now() >= deadline) break;
       }
       if (queue.length > preparation.scrollRegions) preparation.warnings.push("部分滚动区域未遍历");
@@ -172,30 +200,49 @@
       scrollObserver.disconnect();
       if (removedContent > 3) preparation.warnings.push("滚动时检测到内容替换，虚拟列表可能仅包含当前已挂载条目");
     }
+    // Frame identity must be bound before serializing the parent. Do not
+    // serialize (or write) a throwaway copy while preparing the page.
+    const needsFrames = () => options.initialPass && (options.initialPass === "frame" ||
+      window.frames.length || capturedRoots.some(root => root.querySelector("iframe,frame")));
+    const deferMerge = () => ({success: true, needsFrames: true, preparation, warnings: [...new Set(preparation.warnings)]});
+    signal.throwIfAborted();
+    if (needsFrames()) return deferMerge();
     const selectedRoot = fullPage ? document : (window.figma.resolveCaptureElement?.(selector) || document.querySelector(selector));
     if (!selectedRoot) throw new Error("所选元素已变化，请重新选择");
     const images = [...selectedRoot.querySelectorAll("img")];
     if (selectedRoot instanceof HTMLImageElement) images.push(selectedRoot);
-    const imageReady = Promise.allSettled(images.map(img => img.complete ? Promise.resolve() : new Promise(resolve => {
-      const done = () => {
+    // Share one bounded decode budget with the serializer, even for new images.
+    const deadline = performance.now() + 3500;
+    const pending = new Map();
+    const waitFor = async (promise, ms) => {
+      let timer;
+      const timeout = new Promise(resolve => { timer = setTimeout(resolve, Math.max(0, ms)); });
+      try {
+        await options.waitForResource(Promise.race([promise.catch(() => {}), timeout]));
+      } finally {
         clearTimeout(timer);
-        img.removeEventListener("load", done);
-        img.removeEventListener("error", done);
-        resolve();
-      };
-      const timer = setTimeout(done, 10000);
-      img.addEventListener("load", done, { once: true });
-      img.addEventListener("error", done, { once: true });
-    })));
-    const fontsReady = document.fonts?.status === "loading" ? new Promise(resolve => {
-      const timer = setTimeout(resolve, 3000);
-      document.fonts.ready.then(() => { clearTimeout(timer); resolve(); }, () => { clearTimeout(timer); resolve(); });
-    }) : Promise.resolve();
-    await Promise.all([imageReady, fontsReady]);
-    if (images.some(img => !img.complete || (img.currentSrc && !img.naturalWidth))) preparation.warnings.push("部分图片未能加载，请检查采集结果");
+      }
+    };
+    options.decodeImages = imgs => {
+      const jobs = [];
+      for (const img of imgs) {
+        if (!imageAttrs.has(img)) imageAttrs.set(img, img.getAttribute("loading"));
+        if (img.loading === "lazy" && !img.complete) img.loading = "eager";
+        const src = img.currentSrc || img.src;
+        if (!src && !img.srcset) continue;
+        if (pending.get(img)?.src !== src) pending.set(img, {src, promise: img.decode()});
+        jobs.push(pending.get(img).promise);
+      }
+      return waitFor(Promise.allSettled(jobs), deadline - performance.now());
+    };
+    if (images.some(img => !img.complete) || document.fonts?.status === "loading") await phase("正在加载图片和字体…");
+    await Promise.all([options.decodeImages(images), document.fonts?.status === "loading" && waitFor(document.fonts.ready, 3000)]);
+    signal.throwIfAborted();
+    if (images.some(img => !img.complete || (img.currentSrc && !img.naturalWidth))) preparation.warnings.push("部分图片未加载");
     // Enhance only the requested subtree after lazy content has been prepared.
+    if (iconCompat?.begin) await phase("正在处理图标…");
     const iconStats = iconCompat?.begin ? await iconCompat.begin(selectedRoot) : null;
-    if (!fullPage) await delay(350);
+    signal.throwIfAborted();
     await settleFrames();
     // Do not serialize a scrolled-away form and then call the copy successful.
     // Recheck after resources/icons settle, since they can trigger another render.
@@ -204,24 +251,27 @@
     };
     await serializationRestore();
     const prepared = performance.now();
-    await phase(fullPage ? "正在采集页面…" : "正在采集所选元素…");
+    await phase("正在生成图层…");
     await assertViewport();
     // The serializer may await img.decode() again. Restore after that wait too,
     // immediately before it measures DOM geometry.
     window.__webToFigmaRestoreForSerialization = serializationRestore;
     let payload = await window.figma.serializeForDesign(selector);
-    if (iconStats || fullPage) {
+    signal.throwIfAborted();
+    if (needsFrames()) return deferMerge();
+    if (iconStats || fullPage || !options.storeOnly) {
       const parsed = JSON.parse(payload);
-      if (parsed.diagnostics?.failures?.length) preparation.warnings.push("部分页面资源采集失败，请检查采集结果");
+      if (parsed.diagnostics?.failures?.length) preparation.warnings.push("部分资源未采集");
       parsed.diagnostics = { ...(parsed.diagnostics || {}), iconStats, preparation };
+      if (options.initialPass) parsed.diagnostics.frameCapture = {merged: 0, frames: [], warnings: [...new Set(preparation.warnings)]};
       payload = JSON.stringify(parsed);
     }
     const serialized = performance.now();
     if (typeof payload !== "string" || !payload.length) throw new Error("采集返回空数据");
+    if (options.initialPass && payload.length > 80 * 1024 * 1024) throw new Error("页面数据超过 80 MB 限制");
     if (options.storeOnly) window.__webToFigmaFramePayload = payload;
     else {
-      await phase("正在写入剪贴板…");
-      await assertViewport();
+      await assertViewport(true);
       await window.figma.copyPayloadForDesign(payload);
     }
     return {
@@ -233,6 +283,9 @@
   } catch (error) {
     return { success: false, error: String(error?.message || error) };
   } finally {
+    for (const [img, loading] of imageAttrs) {
+      if (loading === "lazy" && img.loading === "eager") img.setAttribute("loading", loading);
+    }
     const restored = await restoreScrolls();
     if (!restored) preparation.warnings.push("页面布局变化后未能完全恢复滚动位置");
     scrollObserver?.disconnect();

@@ -4,6 +4,7 @@ const ICON_COMPAT_FILE = "icon-compat.js";
 const RUNNER_FILE = "runner.js";
 const TOOLBAR_FILE = "inpage-toolbar.js";
 const CAPTURE_GLASS_FILE = "glass-capture-vendor.js";
+const GLASS_CONTROLS_FILE = "glass-controls.js";
 const DESIGN_MD_FILE = "design-md.js";
 
 const FIGMA_CAPTURE_CONCURRENCY_KEY = "proxyFetchConcurrency";
@@ -125,7 +126,7 @@ async function injectScriptFile(tabId, file, target = {}) {
 const viewportCaptures = new Map();
 chrome.debugger?.onDetach?.addListener(source => {
   const state = viewportCaptures.get(source.tabId);
-  if (state) state.detached = true;
+  if (state && !state.native) state.detached = true;
 });
 function captureWidthValue(value) {
   if (value == null || value === "current") return null;
@@ -177,6 +178,16 @@ async function withCaptureViewport(tabId, value, requestId, task) {
     func: () => ({ width: innerWidth, height: innerHeight, x: scrollX, y: scrollY, url: location.href }),
   });
   if (!original?.height) throw new Error("无法读取当前页面尺寸，请刷新网页后重试");
+  // A matching viewport already has the requested responsive breakpoints.
+  // Keep width validation and the runner's scrollbar styling, without emulation.
+  if (original.width === width && await chrome.tabs.getZoom(tabId) === 1) {
+    viewportCaptures.set(tabId, {width, native: true});
+    try {
+      return { ...await task(), captureWidth: width };
+    } finally {
+      viewportCaptures.delete(tabId);
+    }
+  }
   let attached = false, result, failure, zoomChanged = false, originalZoom, originalZoomSettings;
   const restoreWarnings = [];
   const state = { width, detached: false };
@@ -298,6 +309,11 @@ function requireFrame(frames, requestedFrameId) {
 
 // Copy completion is independent of the lifetime of the capture toolbar.
 const activeCaptures = new Map();
+const cancelling = new Set();
+const committing = new Set();
+function checkActive(tabId) {
+  if (cancelling.has(tabId)) throw new Error("已取消采集");
+}
 async function reportPhase(tabId, requestId, phase, text) {
   try { await chrome.tabs.sendMessage(tabId, { type: "FIGMA_CAPTURE_PROGRESS", requestId, phase, text }, { frameId: 0 }); }
   catch { /* The page may have navigated. Capture itself reports its result. */ }
@@ -306,7 +322,7 @@ async function reportPhase(tabId, requestId, phase, text) {
 async function ensureCapture(tabId, frameId = 0) {
   const [{ result: ready } = {}] = await chrome.scripting.executeScript({
     target: { tabId, frameIds: [frameId] }, world: WORLD,
-    func: () => Boolean(window.figma?.serializeForDesign && window.figma?.selectElementForDesign && window.__webToFigmaSerializerVersion === "1.6.13"),
+    func: () => Boolean(window.figma?.serializeForDesign && window.figma?.selectElementForDesign && window.__webToFigmaSerializerVersion === "1.6.14"),
   });
   if (!ready) {
     // Release listeners from an older picker before replacing its module.
@@ -323,13 +339,14 @@ async function ensureCapture(tabId, frameId = 0) {
 
 }
 
-async function runDirectCapture(tabId, frameId, enhanceSvg, selector, requestId, storeOnly = false, captureWidth = null, skipPreparation = false) {
+async function runDirectCapture(tabId, frameId, enhanceSvg, selector, requestId, storeOnly = false, captureWidth = null, skipPreparation = false, initialPass = null) {
+  checkActive(tabId);
   const target = { frameIds: [frameId] };
   await ensureCapture(tabId, frameId);
   if (enhanceSvg) {
     const [{ result: iconReady } = {}] = await chrome.scripting.executeScript({
       target: { tabId, ...target }, world: WORLD,
-      func: () => window.__webToFigmaIconCompat?.version === "1.6.6" && window.__webToFigmaFontIcons?.version === "1.6.6",
+      func: () => window.__webToFigmaIconCompat?.version === "1.6.7" && window.__webToFigmaFontIcons?.version === "1.6.7",
     });
     if (!iconReady) {
       await injectScriptFile(tabId, "font-parser.js", target);
@@ -340,7 +357,7 @@ async function runDirectCapture(tabId, frameId, enhanceSvg, selector, requestId,
   await chrome.scripting.executeScript({
     target: { tabId, ...target }, world: WORLD,
     func: options => { window.__webToFigmaCaptureOptions = options; },
-    args: [{ selector, enhanceSvg, storeOnly, requestId, captureWidth, skipPreparation }],
+    args: [{ selector, enhanceSvg, storeOnly, requestId, captureWidth, skipPreparation, initialPass }],
   });
   const [{ result } = {}] = await chrome.scripting.executeScript({
     target: { tabId, ...target }, world: WORLD, files: [RUNNER_FILE],
@@ -367,7 +384,10 @@ async function runCompleteCapture(tabId, enhanceSvg, requestId, captureWidth, re
   let discovered = [], topResult;
   try {
     // Prepare the outer page first, including lazy-created iframe elements.
-    topResult = await runDirectCapture(tabId, 0, enhanceSvg, "body", requestId, true, captureWidth);
+    topResult = await runDirectCapture(tabId, 0, enhanceSvg, "body", requestId, false, captureWidth, false,
+      requestedFrameId === null ? "auto" : "frame");
+    if (!topResult.needsFrames) return {...topResult, mergedFrames: 0, partial: !!topResult.warnings?.length};
+    checkActive(tabId);
     warnings.push(...(topResult.warnings || []));
     discovered = await chrome.scripting.executeScript({ target, world: WORLD, func: nonce => {
       const previous = window.__w2fFrames;
@@ -435,8 +455,9 @@ async function runCompleteCapture(tabId, enhanceSvg, requestId, captureWidth, re
     const captureDeadline = Date.now() + 90000;
     for (const f of eligible) {
       if (Date.now() > captureDeadline) { warnings.push("达到本次采集时间上限，剩余内嵌区域未处理"); break; }
+      checkActive(tabId);
       attempted.push(f.frameId);
-      await reportPhase(tabId, requestId, "working", f.frameId ? "正在采集内嵌页面（" + attempted.length + "/" + eligible.length + "）…" : "正在采集主页面…");
+      await reportPhase(tabId, requestId, "working", f.frameId ? "正在采集内嵌页面（" + (attempted.length - 1) + "/" + (eligible.length - 1) + "）…" : "正在采集主页面…");
       try {
         const result = await runDirectCapture(tabId, f.frameId, enhanceSvg, "body", requestId, true, f.frameId === 0 ? captureWidth : null, f.frameId === 0);
         const [{ result: sameDocument }] = await chrome.scripting.executeScript({ target: { tabId, frameIds: [f.frameId] }, world: WORLD,
@@ -444,7 +465,29 @@ async function runCompleteCapture(tabId, enhanceSvg, requestId, captureWidth, re
         if (!sameDocument) throw new Error("采集期间页面发生导航，请重试");
         warnings.push(...(result.warnings || []));
         if (result.length > FIGMA_CAPTURE_MAX_FRAME_PAYLOAD) throw new Error("内嵌数据超过 80 MB 限制");
+        if (f.frameId === 0) {
+          // The main payload is already in the same isolated world as the merger.
+          // Only child documents need to cross the service worker in chunks.
+          const [assembled] = await chrome.scripting.executeScript({
+            target: {tabId, frameIds: [0]}, world: WORLD,
+            func: (key, length) => {
+              const data = window.__webToFigmaFramePayload;
+              if (!data || data.length !== length) return false;
+              const assembly = window.__w2fAssembly;
+              assembly.payloads[key] = JSON.parse(data);
+              assembly.total = length;
+              delete window.__webToFigmaFramePayload;
+              return true;
+            },
+            args: [f.result.key, result.length],
+          });
+          if (!assembled?.result) throw new Error("主页面数据不完整，请重新采集");
+          captured.push(0);
+          topResult = {...result, preparation: topResult.preparation};
+          continue;
+        }
         for (let offset = 0; offset < result.length; offset += FIGMA_CAPTURE_FRAME_CHUNK_SIZE) {
+          checkActive(tabId);
           const [{ result: chunk }] = await chrome.scripting.executeScript({ target: { tabId, frameIds: [f.frameId] }, world: WORLD,
             func: (start, size) => window.__webToFigmaFramePayload?.slice(start, start + size), args: [offset, FIGMA_CAPTURE_FRAME_CHUNK_SIZE] });
           if (typeof chunk !== "string") throw new Error("内嵌页面数据传输中断");
@@ -465,9 +508,10 @@ async function runCompleteCapture(tabId, enhanceSvg, requestId, captureWidth, re
         await chrome.scripting.executeScript({ target: { tabId, frameIds: [0] }, world: WORLD, func: () => { if (window.__w2fAssembly) window.__w2fAssembly.chunks = []; } });
       }
     }
-    await reportPhase(tabId, requestId, "working", "正在归并内嵌内容并写入剪贴板…");
+    checkActive(tabId);
+    await reportPhase(tabId, requestId, "working", "正在合并内嵌页面…");
     const mergeResults = await chrome.scripting.executeScript({ target: { tabId, frameIds: [0] }, world: WORLD,
-      func: async (frames, rootKey, captureWarnings, topPreparation) => {
+      func: async (frames, rootKey, captureWarnings, topPreparation, requestId) => {
         try {
         const payloads = window.__w2fAssembly.payloads, root = payloads[rootKey], mergedFrames = [];
         if (!root?.root) throw new Error("主页面数据不可用");
@@ -488,6 +532,7 @@ async function runCompleteCapture(tabId, enhanceSvg, requestId, captureWidth, re
             const rewrite = value => {
               if (typeof value === "string") {
                 if (rename.has(value)) return rename.get(value);
+                if (!value.includes("url(")) return value;
                 for (const [a, b] of rename) value = value.replaceAll('url("' + a + '")', 'url("' + b + '")').replaceAll("url('" + a + "')", "url('" + b + "')").replaceAll("url(" + a + ")", "url(" + b + ")");
                 return value;
               }
@@ -520,17 +565,17 @@ async function runCompleteCapture(tabId, enhanceSvg, requestId, captureWidth, re
         walk(root.root, n => { if (n.attributes) delete n.attributes["aria-w2f-frameref"]; });
         root.diagnostics = { ...root.diagnostics, preparation: topPreparation, frameCapture: { merged: mergedFrames.length, frames: mergedFrames, warnings: [...new Set(captureWarnings)] } };
         const payload = JSON.stringify(root);
-        const validation = await chrome.runtime.sendMessage({ type: "FIGMA_CAPTURE_VALIDATE_VIEWPORT" });
+        const validation = await chrome.runtime.sendMessage({ type: "FIGMA_CAPTURE_VALIDATE_VIEWPORT", requestId, commit: true });
         if (!validation?.ok) throw new Error(validation?.error || "采集宽度校验失败");
         await window.figma.copyPayloadForDesign(payload);
         return { success: true, payloadBytes: new Blob([payload]).size, mergedFrames: mergedFrames.length, warnings: root.diagnostics.frameCapture.warnings };
         } catch (error) { return { success: false, error: String(error?.stack || error) }; }
-      }, args: [eligible, topFrame.key, warnings, topResult.preparation] });
+      }, args: [eligible, topFrame.key, warnings, topResult.preparation, requestId] });
     const merged = mergeResults[0]?.result;
     if (!merged?.success) throw new Error("内嵌页面合并失败：" + (merged?.error || JSON.stringify(mergeResults[0]?.error || mergeResults)));
     return { ...topResult, ...merged, partial: !!merged.warnings?.length };
   } finally {
-    try { await chrome.scripting.executeScript({ target, world: WORLD, func: nonce => { if (window.__w2fFrames?.token === nonce) window.__w2fFrames.cleanup(); else delete window.__webToFigmaFramePayload; }, args: [token] }); } catch { /* Navigated documents release their own state. */ }
+    if (topResult?.needsFrames || discovered.length) try { await chrome.scripting.executeScript({ target, world: WORLD, func: nonce => { if (window.__w2fFrames?.token === nonce) window.__w2fFrames.cleanup(); else delete window.__webToFigmaFramePayload; }, args: [token] }); } catch { /* Navigated documents release their own state. */ }
   }
 }
 
@@ -541,8 +586,10 @@ async function pickElementAcrossFrames(tabId, requestedFrameId, requestId) {
   const ids = ready.filter(r => r.status === "fulfilled").map(r => r.value);
   if (!ids.length) throw new Error("当前页面无法启动元素选择");
   if (requestedFrameId && !ids.includes(requestedFrameId)) throw new Error("所选内嵌页面无法启动元素选择");
+  checkActive(tabId);
   const promptFrameId = ids.includes(0) ? 0 : ids[0];
   await reportPhase(tabId, requestId, "selecting", "点击选择元素（支持内嵌页面），Esc 返回");
+  checkActive(tabId);
   let timer;
   try {
     return await Promise.race([
@@ -706,7 +753,7 @@ async function transferFramePayloadToTop(tabId, frameId, payloadLength, framePla
         }
 
         const assertViewport = async () => {
-          const validation = await chrome.runtime.sendMessage({ type: "FIGMA_CAPTURE_VALIDATE_VIEWPORT" });
+          const validation = await chrome.runtime.sendMessage({ type: "FIGMA_CAPTURE_VALIDATE_VIEWPORT", commit: true });
           if (!validation?.ok) throw new Error(validation?.error || "采集宽度校验失败");
         };
         if (onlyElement) {
@@ -1284,16 +1331,34 @@ async function proxyFetchAsset(url, referrer, urgent = false) {
   return promise;
 }
 
-chrome.action.onClicked.addListener(async (tab) => {
-  if (!tab?.id) return;
+async function openToolbar(tabId) {
+  const target = {tabId};
+  // Reuse the live panel without re-evaluating the SDK or discarding edits.
+  const [existing] = await chrome.scripting.executeScript({
+    target, world: WORLD,
+    func: () => {
+      const toolbar = window.__webToFigmaToolbar;
+      if (!toolbar?.root?.isConnected || toolbar.version !== chrome.runtime.getManifest().version) return false;
+      toolbar.open();
+      return true;
+    },
+  });
+  if (existing?.result) return;
+  const files = [DESIGN_MD_FILE, CAPTURE_GLASS_FILE, GLASS_CONTROLS_FILE, TOOLBAR_FILE];
   try {
-    // design-md.js is optional; a failure there must never block the toolbar.
-    await injectScriptFile(tab.id, DESIGN_MD_FILE).catch(error => console.warn("design-md inject failed:", error));
-    await injectScriptFile(tab.id, CAPTURE_GLASS_FILE).catch(error => console.warn("Capture glass inject failed:", error));
-    await injectScriptFile(tab.id, TOOLBAR_FILE);
+    await chrome.scripting.executeScript({target, world: WORLD, files});
   } catch (error) {
-    console.error("Toolbar inject failed:", error);
+    // Keep the capture UI available if an optional file cannot be loaded.
+    console.warn("Retrying toolbar with optional modules isolated:", error);
+    for (const file of files.slice(0, -1)) {
+      await injectScriptFile(tabId, file).catch(reason => console.warn(file, reason));
+    }
+    await injectScriptFile(tabId, TOOLBAR_FILE);
   }
+}
+
+chrome.action.onClicked.addListener(tab => {
+  if (tab?.id) openToolbar(tab.id).catch(error => console.error("Toolbar inject failed:", error));
 });
 
 // Inspector UI stays in frame 0. Each document owns its actual DOM selection and edits.
@@ -1403,11 +1468,36 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     return true;
   }
 
+  if (msg.type === "FIGMA_CAPTURE_CANCEL") {
+    const tabId = _sender.tab?.id;
+    const ok = Boolean(tabId && _sender.frameId === 0 && msg.requestId &&
+      activeCaptures.get(tabId) === msg.requestId && !committing.has(tabId));
+    if (ok) {
+      cancelling.add(tabId);
+      void chrome.scripting.executeScript({
+        target: {tabId, allFrames: true}, world: WORLD,
+        func: id => {
+          const job = window.__webToFigmaCaptureOptions;
+          if (job?.requestId === id) job.controller?.abort();
+        }, args: [msg.requestId],
+      }).catch(() => {});
+    }
+    sendResponse({ok});
+    return false;
+  }
   if (msg.type === "FIGMA_CAPTURE_VALIDATE_VIEWPORT") {
     (async () => {
       try {
         if (!_sender.tab?.id || !activeCaptures.has(_sender.tab.id)) throw new Error("采集任务已结束，请重试");
-        await validateCaptureViewport(_sender.tab.id);
+        const id = _sender.tab.id;
+        if (msg.requestId && activeCaptures.get(id) !== msg.requestId) throw new Error("采集任务已更新");
+        checkActive(id);
+        await validateCaptureViewport(id);
+        checkActive(id);
+        if (msg.commit) {
+          committing.add(id);
+          void reportPhase(id, activeCaptures.get(id), "committing", "正在写入剪贴板…");
+        }
         sendResponse({ ok: true });
       } catch (error) { sendResponse({ ok: false, error: String(error) }); }
     })();
@@ -1450,7 +1540,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
           await reportPhase(tabId, requestId, "working", "正在采集所选元素…");
           result = await runDirectCapture(tabId, pickedFrameId, enhanceSvg, selector, requestId, pickedFrameId !== 0, captureWidth);
           if (pickedFrameId !== 0) {
-            await reportPhase(tabId, requestId, "working", "正在写入剪贴板…");
+            await reportPhase(tabId, requestId, "working", "正在传输所选元素…");
             const copied = await transferFramePayloadToTop(tabId, pickedFrameId, result.length, null, true);
             result.payloadBytes = copied.mergedLength;
           }
@@ -1466,10 +1556,18 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
         });
         sendResponse(response);
       } catch (error) {
+        if (ownsLock && cancelling.has(tabId)) {
+          sendResponse({ok: true, cancelled: true});
+          return;
+        }
         console.error("Capture failed:", error);
         sendResponse({ ok: false, error: String(error) });
       } finally {
-        if (ownsLock) activeCaptures.delete(tabId);
+        if (ownsLock) {
+          activeCaptures.delete(tabId);
+          cancelling.delete(tabId);
+          committing.delete(tabId);
+        }
       }
     })();
     return true;

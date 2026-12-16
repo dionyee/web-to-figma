@@ -4,7 +4,7 @@
  */
 (() => {
   "use strict";
-  const VERSION = "1.9.36";
+  const VERSION = "1.9.138";
   if (window.__webToFigmaDesignMd && window.__webToFigmaDesignMd.version === VERSION) return;
 
   const OWN_IDS = new Set([
@@ -112,15 +112,16 @@
   const primaryFont = arr => arr.find(n => !GENERIC.has(n.toLowerCase())) || arr[0] || "sans-serif";
 
   // ---------- DOM walk ----------
-  function walk(fn) {
-    const body = document.body;
-    if (!body) return 0;
-    const w = document.createTreeWalker(body, NodeFilter.SHOW_ELEMENT, {
+  function pageWalker() {
+    return document.body && document.createTreeWalker(document.body, NodeFilter.SHOW_ELEMENT, {
       acceptNode: n => (OWN_IDS.has(n.id) || SKIP_TAGS.has(n.tagName) || n instanceof SVGElement)
         ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
     });
+  }
+  function walk(fn) {
+    const w = pageWalker();
     let n = 0;
-    while (w.nextNode()) {
+    while (w?.nextNode()) {
       if (++n > MAX_VISIT) break;
       fn(w.currentNode);
     }
@@ -682,12 +683,12 @@
   }
 
   // Every font family used by visible text, with weights and distinct text styles.
-  function collectFonts() {
+  function fontCollector() {
     const web = webFontNames();
     const cache = new Map();
     const fams = new Map();
     let total = 0;
-    const visited = walk(el => {
+    function visit(el) {
       let chars = 0, sample = "";
       for (const n of el.childNodes) {
         if (n.nodeType !== 3) continue;
@@ -710,19 +711,44 @@
       const s = f.styles.get(key);
       if (s) s.chars += chars;
       else f.styles.set(key, { ...ts, chars, sample: sample.slice(0, 24) });
-    });
-    const families = [...fams.values()].sort((a, b) => b.chars - a.chars).map(f => {
-      const styles = [...f.styles.values()].sort((a, b) => b.chars - a.chars);
-      return {
-        name: f.name, css: f.css, generic: f.generic, web: f.web, missing: f.missing,
-        chars: f.chars, share: total ? Math.round(f.chars / total * 100) : 0,
-        weights: [...f.weights.keys()].sort((a, b) => a - b),
-        mainWeight: top(f.weights, 1)[0][0],
-        styleCount: styles.length,
-        styles: styles.slice(0, 12),
-      };
-    });
-    return { families, totalChars: total, visited, truncated: visited >= MAX_VISIT };
+    }
+    function result(visited) {
+      const families = [...fams.values()].sort((a, b) => b.chars - a.chars).map(f => {
+        const styles = [...f.styles.values()].sort((a, b) => b.chars - a.chars);
+        return {
+          name: f.name, css: f.css, generic: f.generic, web: f.web, missing: f.missing,
+          chars: f.chars, share: total ? Math.round(f.chars / total * 100) : 0,
+          weights: [...f.weights.keys()].sort((a, b) => a - b),
+          mainWeight: top(f.weights, 1)[0][0],
+          styleCount: styles.length,
+          styles: styles.slice(0, 12),
+        };
+      });
+      return { families, totalChars: total, visited, truncated: visited >= MAX_VISIT };
+    }
+    return {visit, result};
+  }
+
+  function collectFonts() {
+    const scan = fontCollector();
+    return scan.result(walk(scan.visit));
+  }
+
+  // Use the same collector in both paths so exports and the interactive panel agree.
+  async function collectFontsAsync(signal) {
+    const scan = fontCollector();
+    const walker = pageWalker();
+    let visited = 0, start = performance.now();
+    while (walker?.nextNode()) {
+      if (++visited > MAX_VISIT) break;
+      scan.visit(walker.currentNode);
+      if (performance.now() - start >= 8) {
+        await (globalThis.scheduler?.yield?.() ?? new Promise(resolve => setTimeout(resolve, 0)));
+        signal?.throwIfAborted();
+        start = performance.now();
+      }
+    }
+    return scan.result(visited);
   }
 
   // Font facts for one element (hover tooltip). The web-font set and the per-stack
@@ -1093,5 +1119,5 @@
     return { design, skill, brand, slug: sname.replace(/-design-system$/, "") };
   }
 
-  window.__webToFigmaDesignMd = { version: VERSION, parseColor, collectExtras, build, collectFonts, fontAt };
+  window.__webToFigmaDesignMd = { version: VERSION, parseColor, collectExtras, build, collectFonts, collectFontsAsync, fontAt };
 })();

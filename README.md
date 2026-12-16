@@ -1,3 +1,53 @@
+# Web to Figma
+
+在 Chrome 中采集整个网页或选中的元素，粘贴到 Figma 继续编辑。还可以查看图片、SVG、字体和配色，导出 `DESIGN.md` 和 `SKILL.md`。
+
+**[下载最新版本](https://github.com/dionyee/web-to-figma/releases/latest)** · [直接下载 v1.9.138 安装包（ZIP）](https://github.com/dionyee/web-to-figma/releases/download/v1.9.138/Web-to-Figma-v1.9.138.zip)
+
+## 安装与使用
+
+1. 下载并解压安装包，保留解压后的文件夹。
+2. 在 Chrome 打开 `chrome://extensions/`，开启「开发者模式」。
+3. 点击「加载已解压的扩展程序」，选择直接包含 `manifest.json` 的文件夹。
+4. 打开或刷新目标网页，点击 Web to Figma 图标，选择「采集整页」或「选择元素」。
+5. 看到复制成功提示后，切换到 Figma 画布，按 ⌘V（Mac）或 Ctrl+V（Windows）粘贴。
+
+## v1.9.138
+
+更新扩展图标和工具栏图标，补充 32 像素图标。自 v1.9.128.1 以来，采集面板、素材、字体和颜色工具也已统一界面，并改进了长页面采集进度和取消操作。
+
+# v1.9.134 采集流程和加载反馈
+
+首页保留默认 1920px。需要沿用网页现有排版时，选择「当前窗口」即可跳过固定宽度模拟。扫描内嵌页面时也可以直接采集，迟到的扫描结果不会改变本次选择。
+
+整页采集显示处理阶段、长页面滚动次数和耗时。点击取消或按 Esc 可停止，开始写入剪贴板后取消入口消失。元素选择准备完成后才隐藏面板，从首页进入选择时按 Esc 返回首页。复制完成会提示粘贴快捷键，部分资源缺失会单独列出。
+
+检查与编辑区沿用面板底色。采集范围、图片采集并发、颜色格式共用单层下拉动画，关闭 WebGL 后使用静态菜单。设置页先按 Esc 关闭菜单，再按一次返回首页。
+
+字体、颜色和素材分批读取。概览与设计文档可以共用进行中的页面分析。检查范围包括 8 个主导航、宽度预设、自定义宽度、展开的文本样式、二级标签和扫描结果。独立浏览器测试以本地回调接收生成的数据，未验证真实 Figma 粘贴。
+
+# v1.9.129 面板与展开状态自查
+
+保留 Liquid Glass UI 的侧栏、按钮、开关和输入框。修复设置标题遮挡、采集按钮偏移、窄窗口工具行挤压，以及检查器和取色器主按钮的文字对比度。扫描结果里的「查看并选择」与采集范围共用一个菜单。
+
+字体详情在切页后保持展开。概览页的排版能显示全部字体，对比度明细按需加载。取色器内点击不会触发外部关闭，支持临时预览、取消、确认和撤销。
+
+重复打开时复用当前面板。共享样式表，按新增节点和可见状态更新玻璃层。素材追加加载保留已有卡片。调色板滚动时加载更多，切换格式只更新已有标签，导出始终使用完整扫描结果。
+
+自查时需分别点开主导航和二级标签，确认展开后的实际条数。覆盖文字与填充取色器、内外间距、字体明细、素材加载更多、窄窗口、键盘及无 WebGL 场景。检查切页后选中态、焦点、展开状态和复制反馈是否仍然正确。
+
+# v1.9.128.3 采集面板与控件样式修正
+
+移除卡片悬停投影。侧栏保持单一选中态，未选中项悬停只改变底色和图标颜色。检查与编辑使用单层分段控件，设计文档和颜色标签增加文字留白。
+
+字体页的「不再提示」使用高对比度文字。颜色格式、采集范围和并发设置使用同款下拉组件，列表采用平面选项和统一的选中标记。
+
+# v1.9.128.2 Liquid Glass UI 控件统一
+
+采集、素材、检查与编辑、设计文档、字体、颜色、概览和设置采用统一的 Liquid Glass UI 样式。主采集按钮、辅助按钮、选择器、分段控件、输入框、开关和卡片复用官网组件。现有编辑和采集流程通过原控制器运行。
+
+面板通过 Shadow DOM 隔离网页样式，避免全站的 `svg`、`button` 和 `input` 规则影响图标、按钮及输入框。浏览器禁用 WebGL 时使用 CSS 样式。
+
 # v1.9.128.1 采集按钮液态玻璃试用版
 
 以 v1.9.128 恢复包为基线。主面板的「采集整页」使用 Liquid Glass UI 的深色 Action Button，显示采集中、已复制和重试状态。详细进度与 Figma 跳转入口显示在主面板内。
@@ -891,13 +941,9 @@ Margin鲜橙、Border灰、Padding绿、Content蓝；页面与面板采用同色
 
 验证：独立 Chrome 环境加载完整扩展，验证颜色导航、面板尺寸、分类、复制、下载和 Tab 切换；颜色专项覆盖五种格式、渐变、透明色、使用次数、Shadow DOM、排除隐藏元素及重复扫描。
 
-## Demo
+## Extension Download
 
-[Watch Demo](https://x.com/xin_pai88825/status/2029792800653594675)
-
-## Extension Download & Tutorial
-
-[Download & User Guide](https://gwrdluzl9j9.feishu.cn/wiki/TTibw3e8niWpvmkfSIWc8bUmnJc)
+[Download the latest Web to Figma release](https://github.com/dionyee/web-to-figma/releases/latest)
 
 Capture web pages and export them as data for Figma workflows.  
 Supports full-page capture, element capture, and optional cross-origin image proxy fetching.
@@ -933,11 +979,9 @@ Supports full-page capture, element capture, and optional cross-origin image pro
 
 ## Usage
 
-1. Open any webpage
-2. Click the extension icon (or use the in-page toolbar)
-3. Enable `Cross-origin image proxy mode` if needed
-4. Click `Start Capture`
-5. Download the generated `figma-capture-*.json`
+1. Open the page you want to capture and click the Web to Figma extension icon.
+2. Choose 采集整页 (capture the full page) or 选择元素 (select an element).
+3. Once the capture is copied, paste it into the Figma canvas with ⌘V or Ctrl+V.
 
 ## Cross-Origin Image Proxy Notes
 

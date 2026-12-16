@@ -1,11 +1,11 @@
 /* Icons: Lucide (https://lucide.dev, ISC), Copyright (c) Lucide Contributors.
-Path data for every icon used by this toolbar is embedded in the LUCIDE map below.
+Capture actions use Kubai Icons Line (MIT). See THIRD-PARTY-NOTICES.txt.
 Permission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby granted, provided that the above copyright notice and this permission notice appear in all copies.
 THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 */
 (() => {
   const ROOT_ID = "__figma_capture_toolbar__";
-  const TOOLBAR_VERSION = "1.9.128.1";
+  const TOOLBAR_VERSION = "1.9.138";
   const inspectorAgent = window !== window.top && window.__w2fInspectorAgent === true;
   const STYLE_ID = "__figma_capture_toolbar_style__";
   const STORAGE_PROXY_KEY = "enableAssetProxyFetch";
@@ -20,6 +20,17 @@ THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH RE
   const IMAGE_DECODE_TIMEOUT_MS = 5000;
 
   // ---- Icons: Lucide (ISC, https://lucide.dev) — one source of truth, one size system ----
+  // Kubai Icons Line, shared by the panel, compact toolbar and glass buttons.
+  const captureIcons = {
+    "app-window": [
+      "M3 10.4C3 8.171 3 6.757 3.879 5.879C4.757 5 6.171 5 8.4 5L15.6 5C17.829 5 19.243 5 20.121 5.879C21 6.757 21 8.171 21 10.4L21 13.6C21 15.829 21 17.243 20.121 18.121C19.243 19 17.829 19 15.6 19L8.4 19C6.171 19 4.757 19 3.879 18.121C3 17.243 3 15.829 3 13.6Z",
+      "M4 9L20 9",
+    ],
+    "mouse-pointer-click": [
+      "M12.216 14.79C11.508 13.019 11.184 12.21 11.697 11.697C12.21 11.184 13.019 11.508 14.79 12.216L17.859 13.444C20.049 14.32 20.982 14.693 20.922 15.497C20.861 16.301 19.883 16.531 17.587 17.071L17.587 17.071C17.424 17.109 17.3 17.139 17.219 17.219C17.139 17.3 17.109 17.424 17.071 17.587L17.071 17.587C16.531 19.883 16.301 20.861 15.497 20.922C14.693 20.982 14.32 20.049 13.444 17.859Z",
+      "M10 5L10 2.75M6.464 6.464L4.873 4.873M5 10L2.75 10",
+    ],
+  };
   const LUCIDE = {
     radius: "<path d=\"M20.34 17.52a10 10 0 1 0-2.82 2.82\" /><circle cx=\"19\" cy=\"19\" r=\"2\" /><path d=\"m13.41 13.41 4.18 4.18\" /><circle cx=\"12\" cy=\"12\" r=\"2\" />",
     // Official Lucide SVGs; sources recorded in the v1.9.82 verification report.
@@ -66,8 +77,6 @@ THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH RE
     'house': '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
     'image': '<rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>',
     'scan': '<path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><rect width="8" height="8" x="8" y="8" rx="1"/>',
-    'monitor-down': '<path d="M12 13V7"/><path d="m15 10-3 3-3-3"/><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M12 17v4"/><path d="M8 21h8"/>',
-    'mouse-pointer-click': '<path d="M14 4.1 12 6"/><path d="m5.1 8-2.9-.8"/><path d="m6 12-1.9 2"/><path d="M7.2 2.2 8 5.1"/><path d="M9.037 9.69a.498.498 0 0 1 .653-.653l11 4.5a.5.5 0 0 1-.074.949l-4.349 1.041a1 1 0 0 0-.74.739l-1.04 4.35a.5.5 0 0 1-.95.074z"/>',
     'copy': '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
     'download': '<path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/>',
     'check': '<path d="M20 6 9 17l-5-5"/>',
@@ -80,8 +89,9 @@ THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH RE
   function ic(name, opts) {
     const o = opts || {};
     const cls = ['w2f-ic', o.sm ? 'w2f-ic--sm' : '', o.lg ? 'w2f-ic--lg' : '', o.cls || ''].filter(Boolean).join(' ');
+    const glyph = captureIcons[name]?.map(d => `<path d="${d}"/>`).join("") || LUCIDE[name] || "";
     const attrs = o.attrs ? ' ' + o.attrs : '';
-    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="' + cls + '" aria-hidden="true"' + attrs + '>' + (LUCIDE[name] || '') + '</svg>';
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="' + cls + '" aria-hidden="true"' + attrs + '>' + glyph + '</svg>';
   }
 
   // Copy feedback: three ticks pop in one after another, then the label comes back.
@@ -92,22 +102,35 @@ THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH RE
     }
     return out + '</span>';
   }
+  // Keep the live GlassLayer and its canvas mounted when swapping a label.
+  // Restoring innerHTML here would duplicate a stale copy of the renderer.
+  const savedLabels = new WeakMap();
+  function labelNodes(el) {
+    return Array.from(el.childNodes).filter(node => !node.classList?.contains('w2f-surface-renderer'));
+  }
+  function showFeedback(el, html) {
+    const nodes = labelNodes(el);
+    if (!savedLabels.has(el)) savedLabels.set(el, nodes);
+    for (const node of nodes) node.remove();
+    el.insertAdjacentHTML('beforeend', html);
+  }
+  function restoreLabel(el) {
+    const saved = savedLabels.get(el);
+    if (!saved) return;
+    for (const node of labelNodes(el)) node.remove();
+    el.append(...saved);
+    savedLabels.delete(el);
+  }
   function flashCopied(el, opts) {
     if (!el) return;
-    const o = opts || { };
+    const o = opts || {};
     const cls = o.cls || 'is-ok';
-    if (!el.dataset.w2fFlash) {
-      el.dataset.w2fFlash = '1';
-      el.dataset.w2fHtml = el.innerHTML;
-    }
     clearTimeout(el.__w2fTimer);
-    el.innerHTML = o.html || (o.icon ? ic('check', { sm: !!o.sm }) : ticksHtml());
+    showFeedback(el, o.html || (o.icon ? ic('check', { sm: !!o.sm }) : ticksHtml()));
     el.classList.remove('is-bad');
     el.classList.add(cls);
     el.__w2fTimer = setTimeout(function () {
-      if (el.dataset.w2fHtml !== undefined) el.innerHTML = el.dataset.w2fHtml;
-      delete el.dataset.w2fFlash;
-      delete el.dataset.w2fHtml;
+      restoreLabel(el);
       el.classList.remove(cls);
     }, o.hold || 1300);
   }
@@ -124,6 +147,7 @@ THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH RE
   }
   function flashFailed(el, hold) {
     if (!el) return;
+    restoreLabel(el);
     el.classList.remove('is-ok');
     clearTimeout(el.__w2fTimer);
     el.classList.add('is-bad');
@@ -142,6 +166,27 @@ THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH RE
   }
   window.__webToFigmaToolbar?.dispose?.();
   const lifecycle = new AbortController();
+  // Let the newly selected tab paint before the first batch of DOM reads.
+  function afterPaint(task) {
+    requestAnimationFrame(() => {
+      if (!lifecycle.signal.aborted) setTimeout(task, 0);
+    });
+  }
+  const yieldUI = () => globalThis.scheduler?.yield?.() ?? new Promise(resolve => setTimeout(resolve, 0));
+  const loadingStyles = `
+    [data-w2f-loading]::before {
+      content:"";display:inline-block;vertical-align:-2px;width:11px;height:11px;
+      margin-right:7px;border:2px solid #cbd1dd;border-top-color:#38598f;
+      border-radius:50%;animation:w2f-loading .8s linear infinite;
+    }
+    @keyframes w2f-loading { to { transform:rotate(1turn) } }
+    @media(prefers-reduced-motion:reduce){ [data-w2f-loading]::before{animation:none} }
+  `;
+  function loadingState(node, busy) {
+    node.setAttribute("role", "status");
+    node.toggleAttribute("data-w2f-loading", busy);
+  }
+
   function removeExisting() {
     document.getElementById(ROOT_ID)?.remove();
     document.getElementById(STYLE_ID)?.remove();
@@ -177,38 +222,43 @@ THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH RE
       #${ROOT_ID} .scope-actions .element-action:hover{background:var(--muted)}
       /* ---------- compact capture bar ---------- */
       #${ROOT_ID} .session{display:none}
-      #${ROOT_ID}.compact{position:fixed!important;top:16px!important;left:50vw!important;right:auto!important;bottom:auto!important;margin:0!important;transform:translateX(-50%)!important;box-sizing:border-box!important;height:auto!important;width:max-content;max-width:calc(100vw - 48px);border-color:#262626;background:#202020;color:#f9f9f9;border-radius:12px;box-shadow:0 12px 32px -8px rgba(0,0,0,.45)}
+      #${ROOT_ID}.compact{position:fixed!important;top:16px!important;left:50vw!important;right:auto!important;bottom:auto!important;margin:0!important;transform:translateX(-50%)!important;box-sizing:border-box!important;height:auto!important;width:max-content;max-width:calc(100vw - 24px);border-color:#dadde5;background:#fafafd;color:#222531;border-radius:12px;box-shadow:0 12px 32px -8px rgba(0,0,0,.45)}
       #${ROOT_ID}.compact>.bar,#${ROOT_ID}.compact>.body,#${ROOT_ID}.compact>.footer{display:none}
       #${ROOT_ID}.compact .session{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;min-height:48px;font-size:13px}
       /* All capture states share one top-center anchor, independent of docking. */
-      #${ROOT_ID}.compact[data-state="working"]{width:320px}
+      #${ROOT_ID}.compact[data-state="working"]{width:350px}
       #${ROOT_ID}.compact[data-state="working"] .session{flex-wrap:nowrap;justify-content:center}
-      #${ROOT_ID}.compact[data-state="working"] .session-message{max-width:100%}
-      #${ROOT_ID} .session-message{display:flex;align-items:center;gap:8px;min-width:0;padding:4px 8px;border-radius:var(--r-sm);font-size:12px;line-height:20px;color:#d9d9d9}
-      #${ROOT_ID}[data-state="success"] .session-message{background:rgba(74,222,128,.10);color:#dcf2e4}
+      #${ROOT_ID}.compact[data-state="working"] .session-message{flex:1;max-width:100%}
+      #${ROOT_ID} .session-message{display:flex;align-items:center;gap:8px;min-width:0;padding:4px 8px;border-radius:var(--r-sm);font-size:12px;line-height:20px;color:#343947}
+      #${ROOT_ID}[data-state="success"] .session-message{background:rgba(74,222,128,.10);color:#125438}
       #${ROOT_ID} .session-text{max-width:min(380px,65vw);overflow-wrap:anywhere}
       #${ROOT_ID}.compact[data-state="working"] .session-text{max-width:none;min-width:0}
-      #${ROOT_ID} .session > .session-figma-link{display:inline-flex;align-items:center;gap:4px;margin-left:0;height:28px;padding:0 8px;border:0;border-radius:var(--r-sm);background:transparent;color:#dcf2e4;font:600 12px/20px var(--font);cursor:pointer;vertical-align:middle;white-space:nowrap}
+      #${ROOT_ID} .session > .session-figma-link{display:inline-flex;align-items:center;gap:4px;margin-left:0;height:28px;padding:0 8px;border:0;border-radius:var(--r-sm);background:transparent;color:#125438;font:600 12px/20px var(--font);cursor:pointer;vertical-align:middle;white-space:nowrap}
       #${ROOT_ID} .session > .session-figma-link:hover{background:rgba(255,255,255,.10);text-decoration:underline;text-underline-offset:3px}
       #${ROOT_ID} .session-icon{width:16px;height:16px;flex:none}
       #${ROOT_ID}[data-state="working"] .session-icon{animation:figma-spin .8s linear infinite}
-      #${ROOT_ID}[data-state="success"] .session-icon{color:#4ade80}
-      #${ROOT_ID}[data-state="error"] .session-icon{color:#fca5a5}
-      #${ROOT_ID} .session-actions{display:flex;align-items:center;gap:4px;border-left:1px solid #3d3d3d;padding-left:8px}
-      #${ROOT_ID} .session button{border:0;border-radius:var(--r-sm);height:28px;padding:0 8px;color:#f9f9f9;background:transparent;cursor:pointer;font:inherit;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;transition:background-color .15s ease,color .15s ease}
+      #${ROOT_ID}[data-state="success"] .session-icon{color:#18794e}
+      #${ROOT_ID}[data-state="error"] .session-icon{color:#a12719}
+      #${ROOT_ID} .session-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;border-left:1px solid #dfe2ea;padding-left:8px}
+      #${ROOT_ID} .session button{border:0;border-radius:var(--r-sm);height:28px;padding:0 8px;color:#222531;background:transparent;cursor:pointer;font:inherit;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;transition:background-color .15s ease,color .15s ease}
       #${ROOT_ID} .action-icon{display:block;width:16px;height:16px;flex:none}
-      #${ROOT_ID} .session button:hover{background:#3d3d3d}
-      #${ROOT_ID} .session button[data-action="settings"],#${ROOT_ID} .session .icon-button{color:#8d8d8d}
-      #${ROOT_ID} .session button[data-action="settings"]:hover,#${ROOT_ID} .session .icon-button:hover{color:#f9f9f9}
+      #${ROOT_ID} .session button:hover{background:#dfe2ea}
+      #${ROOT_ID} .session button[data-action="settings"],#${ROOT_ID} .session .icon-button{color:#444958}
+      #${ROOT_ID} .session button[data-action="settings"]:hover,#${ROOT_ID} .session .icon-button:hover{color:#222531}
       #${ROOT_ID} .session .icon-button{width:28px;height:28px;padding:0;justify-content:center;flex:0 0 28px}
       #${ROOT_ID} .icon-button svg{display:block;width:16px;height:16px;flex:none}
-      @media(max-width:640px){#${ROOT_ID}.compact .session{gap:6px}#${ROOT_ID} .session-actions{border-left:0;border-top:1px solid #3d3d3d;padding:8px 0 0;width:100%;justify-content:flex-end}#${ROOT_ID} .session-message{max-width:100%}}
+      @media(max-width:640px){#${ROOT_ID}.compact .session{gap:6px}#${ROOT_ID} .session-actions{border-left:0;border-top:1px solid #dfe2ea;padding:8px 0 0;width:100%;justify-content:flex-end}#${ROOT_ID} .session-message{max-width:100%}}
+      #${ROOT_ID}[data-state="warning"] .session-message{background:#fff1d8;color:#794100}
+      #${ROOT_ID}[data-state="error"] .session-message{background:#ffefee;color:#9a2416}
+      #${ROOT_ID}.compact .session{justify-content:center}
+      #${ROOT_ID}.compact .session > .session-figma-link{color:#164ca0;font-weight:600;padding-inline:12px}
+      #${ROOT_ID}.compact .session button:focus-visible{outline:2px solid #2863d4;outline-offset:1px}
       #${ROOT_ID} .session button:disabled{opacity:.5;cursor:wait}
       #${ROOT_ID} .session [hidden]{display:none!important}
       /* ---------- header ---------- */
       #${ROOT_ID} .bar{display:flex;align-items:center;justify-content:space-between;gap:6px;height:44px;padding:0 8px 0 12px;border-bottom:1px solid var(--border);background:var(--bg);border-radius:12px 12px 0 0}
       #${ROOT_ID} .title{display:flex;align-items:center;gap:6px;min-width:0;font-size:13px;line-height:20px;font-weight:600;letter-spacing:-.01em;color:var(--fg)}
-      #${ROOT_ID} .title-logo{width:24px;height:24px;flex:0 0 24px;object-fit:contain;display:block;border-radius:var(--r-xs)}
+      #${ROOT_ID} .title-logo{width:24px;height:24px;flex:0 0 24px;display:block;object-fit:contain}
       #${ROOT_ID} .close{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0;border:0;background:transparent;cursor:pointer;color:var(--muted-fg);border-radius:var(--r-sm);transition:color .15s ease,background-color .15s ease}
       #${ROOT_ID} .close:hover{background:var(--muted);color:var(--fg)}
       #${ROOT_ID} .close svg{width:16px;height:16px}
@@ -292,7 +342,7 @@ THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH RE
       #${ROOT_ID} .refresh-wrap{width:auto;height:30px}
       #${ROOT_ID} .refresh{width:auto;height:30px;padding:0 8px;gap:5px;font:inherit}
       #${ROOT_ID} .refresh-tooltip{display:block;pointer-events:none}
-      #${ROOT_ID} .width-presets{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;padding:2px;background:var(--muted);border-radius:8px}
+      #${ROOT_ID} .width-presets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;padding:2px;background:var(--muted);border-radius:8px}
       #${ROOT_ID} .width-presets button{height:28px;padding:0;border:0;border-radius:var(--r-sm);background:transparent;color:var(--muted-fg);font:400 12px/20px var(--font);cursor:pointer;transition:background-color .15s ease,color .15s ease}
       #${ROOT_ID} .width-presets button:hover{color:var(--fg)}
       #${ROOT_ID} .width-presets button[aria-pressed="true"]{background:var(--bg);color:var(--fg);font-weight:600;box-shadow:var(--shadow-sm)}
@@ -311,9 +361,9 @@ THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH RE
       #${ROOT_ID} .settings-tooltip{position:absolute;right:0;bottom:calc(100% + 8px);white-space:nowrap;padding:6px 9px;background:var(--bg);color:var(--fg-2);border:1px solid var(--border);border-radius:8px;box-shadow:0 4px 12px -4px rgba(0,0,0,.16);font:400 12px/17px var(--font);visibility:hidden;opacity:0;pointer-events:none;z-index:30;transition:opacity .12s ease .25s}
       #${ROOT_ID} .settings-tooltip:after{content:'';position:absolute;right:12px;bottom:-4px;width:6px;height:6px;background:var(--bg);border-right:1px solid var(--border);border-bottom:1px solid var(--border);transform:rotate(45deg)}
       #${ROOT_ID} .settings-wrap:has(.settings-button[aria-expanded="false"]:is(:hover,:focus-visible)) .settings-tooltip{visibility:visible;opacity:1}
-      #${ROOT_ID} .settings-panel{z-index:25;padding:16px;border:1px solid var(--border);border-radius:var(--r);background:var(--bg);box-shadow:0 12px 32px -10px rgba(0,0,0,.24);overflow:auto;overscroll-behavior:contain}
+      #${ROOT_ID} .settings-panel{z-index:25;padding:16px;border:1px solid var(--border);border-radius:var(--r);background:var(--bg);box-shadow:0 12px 32px -10px rgba(0,0,0,.24);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain}
       #${ROOT_ID} .settings-panel h2{font-size:13px;line-height:20px;font-weight:600;margin:0 0 14px;color:var(--fg)}
-      #${ROOT_ID} .settings-panel .capture-options{padding:0;border:0;gap:14px}
+      #${ROOT_ID} .settings-panel .capture-options{padding:0;border:0;gap:14px;grid-template-columns:minmax(0,1fr);overflow:clip;overflow-clip-margin:12px}
       #${ROOT_ID} .settings-panel .row{font-size:13px}
       #${ROOT_ID} .settings-version{margin:14px 0 0;padding-top:10px;border-top:1px solid var(--border);color:var(--faint);font-size:11px;line-height:18px;font-variant-numeric:tabular-nums}
       #${ROOT_ID} #figmaStatus{padding:10px 12px;border-radius:8px;background:var(--muted);color:var(--fg-2);display:grid;gap:4px;overflow-wrap:anywhere;font-size:12px;line-height:18px}
@@ -336,7 +386,7 @@ THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH RE
       #${ROOT_ID} #figmaStatus.success{background:#f0f8f4;color:#18794e;border:1px solid #dcf2e4}
       #${ROOT_ID} #figmaStatus.error{background:#fdf3f1;color:#d13415;border:1px solid #f3d3cb}
       #${ROOT_ID}.compact>.settings-panel{display:none}
-      #${ROOT_ID} .setting-name{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+      #${ROOT_ID} .setting-name{display:inline-flex;align-items:center;gap:4px;min-width:0}
       #${ROOT_ID} .setting-help{display:inline-flex;align-items:center;justify-content:center;flex:none;width:18px;height:18px;padding:0;border:0;border-radius:var(--r-xs);background:transparent;color:var(--faint);cursor:help}
       #${ROOT_ID} .setting-help:hover,#${ROOT_ID} .setting-help:focus-visible{color:var(--fg-2);background:var(--muted)}
       #${ROOT_ID} .setting-help svg{width:14px;height:14px;flex:none;display:block}
@@ -390,22 +440,35 @@ THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH RE
         </div>
         <div class="capture-actions">
         <p class="hint hidden" id="figmaStatus" aria-live="polite" data-figma-capture-ignore="1"></p>
-        <div class="scope-actions"><button class="capture" id="figmaCaptureBtn" type="button" data-figma-capture-ignore="1">${ic('loader-circle',{cls:'button-spinner hidden'})}${ic('monitor-down',{cls:'action-icon'})}<span class="button-label" data-figma-capture-ignore="1">使用稳定模式采集</span></button><button class="capture element-action" id="figmaSelectElement" type="button" title="在所选页面中选择一个元素，只复制该区域">${ic('mouse-pointer-click',{cls:'action-icon'})}<span>选择元素</span></button></div>
+        <div class="scope-actions"><button class="capture" id="figmaCaptureBtn" type="button" data-figma-capture-ignore="1">${ic('loader-circle',{cls:'button-spinner hidden'})}${ic('app-window',{cls:'action-icon'})}<span class="button-label" data-figma-capture-ignore="1">使用稳定模式采集</span></button><button class="capture element-action" id="figmaSelectElement" type="button" title="在所选页面中选择一个元素，只复制该区域">${ic('mouse-pointer-click',{cls:'action-icon'})}<span>选择元素</span></button></div>
       </div>
       </div>
       <div class="footer" data-figma-capture-ignore="1">v${TOOLBAR_VERSION} · 采集结果可粘贴到 Figma</div>
       <div class="session">
         <div class="session-message" role="status" aria-live="polite" aria-atomic="true"><svg class="session-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg><span class="session-text"></span></div>
-        <div class="session-actions" role="group" aria-label="采集操作"><button data-action="page" type="button">${ic('monitor-down',{cls:'action-icon'})}<span class="action-label">采集整页</span></button><button data-action="element" type="button">${ic('mouse-pointer-click',{cls:'action-icon'})}<span>选择元素</span></button><button data-action="settings" type="button">设置</button><button class="icon-button" data-action="close" type="button" aria-label="关闭采集工具条" title="关闭">${ic('x')}</button></div>
+        <div class="session-actions" role="group" aria-label="采集操作"><button data-action="page" type="button">${ic('app-window',{cls:'action-icon'})}<span class="action-label">采集整页</span></button><button data-action="element" type="button">${ic('mouse-pointer-click',{cls:'action-icon'})}<span class="action-label">选择元素</span></button><button data-action="settings" type="button">返回面板</button><button class="icon-button" data-action="close" type="button" aria-label="关闭采集工具条" title="关闭">${ic('x')}</button></div>
       </div>
     `;
     return root;
   }
 
   removeExisting();
-  document.documentElement.appendChild(createStyle());
+  // Keep the public host ID for capture exclusion and the internal ID for scoped styles.
+  const toolbarShell = document.createElement("w2f-toolbar");
+  toolbarShell.id = ROOT_ID;
+  toolbarShell.setAttribute("data-figma-capture-ignore", "1");
+  toolbarShell.setAttribute("data-h2d-ignore", "true");
+  toolbarShell.style.cssText = "all:initial;display:contents";
+  const toolbarUI = toolbarShell.attachShadow({mode: "open"});
   const root = createToolbar();
-  document.documentElement.appendChild(root);
+  toolbarUI.append(createStyle(), root);
+  document.documentElement.appendChild(toolbarShell);
+
+  function uiActiveElement() {
+    let active = document.activeElement;
+    while (active?.shadowRoot?.activeElement) active = active.shadowRoot.activeElement;
+    return active;
+  }
   if (inspectorAgent) { root.style.setProperty("visibility", "hidden", "important"); root.style.setProperty("pointer-events", "none", "important"); }
 
   const supportsToolbarPopover = typeof root.showPopover === "function" && typeof root.hidePopover === "function";
@@ -419,9 +482,9 @@ THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH RE
     if (!supportsToolbarPopover || lifecycle.signal.aborted || root.style.display === "none") return;
     try {
       const host = toolbarHost();
-      if (root.parentElement !== host) {
+      if (toolbarShell.parentElement !== host) {
         if (root.matches(":popover-open")) root.hidePopover();
-        host.appendChild(root);
+        host.appendChild(toolbarShell);
       }
       if (!root.hasAttribute("popover")) root.setAttribute("popover", "manual");
       if (!root.matches(":popover-open")) root.showPopover();
@@ -436,14 +499,14 @@ THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH RE
     // Modal dialogs make the rest of the document inert. Hosting the toolbar
     // inside the active modal keeps it clickable as well as visible.
     const host = toolbarHost();
-    const hostChanged = root.parentElement !== host;
+    const hostChanged = toolbarShell.parentElement !== host;
     const externalTopLayer = document.querySelector("dialog[open]:not(#" + ROOT_ID + "), [popover]:popover-open:not(#" + ROOT_ID + ")");
     if (!externalTopLayer && !hostChanged) return;
     promotingToolbar = true;
     try {
       // Re-showing moves an already-open popover to the top of the Top Layer.
       if (root.matches(":popover-open")) root.hidePopover();
-      if (hostChanged) host.appendChild(root);
+      if (hostChanged) host.appendChild(toolbarShell);
       showToolbarTopLayer();
     } catch (_) {
       root.removeAttribute("popover");
@@ -483,7 +546,7 @@ THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH RE
   });
   topLayerObserver.observe(document.documentElement, {subtree: true, childList: true, attributes: true, attributeFilter: ["open", "popover"]});
   document.addEventListener("toggle", event => {
-    if (event.target !== root) queueToolbarPromotion();
+    if (!event.composedPath().includes(toolbarShell)) queueToolbarPromotion();
   }, {capture: true, signal: lifecycle.signal});
 
 function annotateSettings(container, host, signal) {
@@ -545,7 +608,7 @@ function annotateSettings(container, host, signal) {
     }
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') hide(); }, signal ? {signal} : undefined);
-  document.addEventListener('pointerdown', e => { if (!e.target.closest?.('.setting-help')) hide(); }, signal ? {signal} : undefined);
+  document.addEventListener('pointerdown', e => { if (!e.composedPath().some(node => node instanceof Element && node.matches(".setting-help"))) hide(); }, signal ? {signal} : undefined);
   window.addEventListener('resize', hide, signal ? {signal} : undefined);
   container.addEventListener('scroll', hide);
   return hide;
@@ -574,12 +637,29 @@ function annotateSettings(container, host, signal) {
   legacyWidth.classList.add('hidden');
   const widthTitle = document.createElement('div');
   widthTitle.className = 'field-label';
-  widthTitle.textContent = '导出宽度';
   const presets = document.createElement('div');
   presets.className = 'width-presets';
   presets.setAttribute('role', 'group');
   presets.setAttribute('aria-label', '导出宽度');
-  presets.innerHTML = ['1920','1440','1280'].map(w => `<button type="button" data-width="${w}" aria-pressed="${w === '1920'}">${w}px</button>`).join('');
+  const narrowWidths = matchMedia("(max-width: 365px)");
+  for (const width of ["current", "1920", "1440", "1280"]) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.dataset.width = width;
+    button.setAttribute("aria-pressed", String(width === "1920"));
+    button.setAttribute("aria-label", width === "current" ? "当前窗口" : width + "px");
+    presets.append(button);
+  }
+  function labelWidths() {
+    widthTitle.textContent = narrowWidths.matches ? "导出宽度（px）" : "导出宽度";
+    for (const button of presets.querySelectorAll("button[data-width]")) {
+      const width = button.dataset.width;
+      button.textContent = narrowWidths.matches ?
+        (width === "current" ? "当前" : width) : button.getAttribute("aria-label");
+    }
+    glassControls?.refresh();
+  }
+  narrowWidths.addEventListener("change", labelWidths, {signal: lifecycle.signal});
   widthSettings.prepend(widthTitle, presets);
   const customLabel = document.createElement('label');
   customLabel.htmlFor = 'figmaCustomWidth';
@@ -596,7 +676,7 @@ function annotateSettings(container, host, signal) {
   const scanWrap = root.querySelector('.refresh-wrap');
   scopeTools.append(scanWrap);
   const scanButton = scanWrap.querySelector('button');
-  scanButton.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><rect width="8" height="8" x="8" y="8" rx="1"/></svg>' + '<span>扫描页面</span>';
+  scanButton.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><rect width="8" height="8" x="8" y="8" rx="1"/></svg>' + '<span class="scan-label">扫描页面</span>';
   scanButton.setAttribute('aria-label', '扫描页面');
   scanWrap.querySelector('[role="tooltip"]').textContent = '查找页面中的内嵌页面，补充可采集范围。';
 
@@ -619,6 +699,7 @@ function annotateSettings(container, host, signal) {
   const captureButtonLabel = root.querySelector(".button-label");
   const captureButtonSpinner = root.querySelector(".button-spinner");
   let glassCapture = null;
+  let glassControls = null;
   const widthInput = root.querySelector("#figmaCaptureWidth");
   const widthTrigger = root.querySelector("#figmaCaptureWidthTrigger");
   const widthValue = root.querySelector("#figmaCaptureWidthValue");
@@ -626,6 +707,7 @@ function annotateSettings(container, host, signal) {
   const customWidth = root.querySelector("#figmaCustomWidth");
   const customWidthRow = root.querySelector("#figmaCustomWidthRow");
   const widthHint = root.querySelector("#figmaWidthHint");
+  labelWidths();
   let pageFeedback = null;
   let availableFrames = [];
   function setPageFeedback(text, kind = "") {
@@ -644,33 +726,35 @@ function annotateSettings(container, host, signal) {
     for (const button of presets.querySelectorAll("button")) { button.setAttribute("aria-pressed", String(button.dataset.width === widthInput.value)); button.disabled = captureBusy; }
     customWidth.setAttribute("aria-invalid", String(widthInput.value === "custom" && invalid && customWidth.value.trim() !== ""));
     widthHint.classList.toggle("error", invalid && customWidth.value.trim() !== "");
-    widthHint.textContent = invalid ? "请输入 320–7680px 的整数宽度。" : "";
+    widthHint.textContent = invalid ? "请输入 320–7680 的整数" : "";
     widthHint.classList.toggle("hidden", !invalid);
     captureButton.disabled = captureBusy || invalid;
     glassCapture?.update(captureButtonLabel.textContent, invalid || (captureBusy && !inlineCapture));
     selectElementButton.disabled = captureBusy;
     for (const button of root.querySelectorAll('[data-action="page"]')) button.disabled = captureBusy || invalid;
     for (const button of root.querySelectorAll('[data-action="element"]')) button.disabled = captureBusy;
+    glassControls?.refresh();
   }
 
+  const pasteKeys = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘V" : "Ctrl+V";
+  function pasteAction(className) {
+    const action = document.createElement("button");
+    action.type = "button";
+    action.className = className;
+    action.textContent = "去 Figma";
+    action.title = "打开 Figma 后按 " + pasteKeys + " 粘贴";
+    action.addEventListener("click", () => window.location.assign("figma://"));
+    return action;
+  }
   function setStatus(text, kind = "", {copied = kind === "success"} = {}) {
-    status.classList.remove("success", "error");
+    status.classList.remove("success", "error", "warning", "working");
     if (kind) status.classList.add(kind);
     status.replaceChildren();
     if (text) {
-      const title = document.createElement('strong');
-      title.textContent = kind === 'error' ? '需要处理' : kind === 'success' ? '采集完成' : '操作提示';
       const detail = document.createElement('span');
       detail.textContent = text;
-      status.append(title, detail);
-      if (copied) {
-        const action = document.createElement('button');
-        action.type = 'button';
-        action.className = 'status-action';
-        action.textContent = '去 Figma';
-        action.addEventListener('click', () => window.location.assign('figma://'));
-        status.append(action);
-      }
+      status.append(detail);
+      if (copied) status.append(pasteAction("status-action"));
     }
     status.classList.toggle("hidden", !text);
   }
@@ -695,11 +779,14 @@ function annotateSettings(container, host, signal) {
     keepAliveTimer = busy ? setInterval(() => {
       chrome.runtime.sendMessage({ type: "FIGMA_CAPTURE_PING" }).catch(() => {});
     }, 20000) : null;
-    root.setAttribute("aria-busy", String(busy));
+    // Keep the live status outside the busy region for screen readers.
+    root.toggleAttribute("data-capturing", busy);
+    root.querySelector(".scope-actions").setAttribute("aria-busy", String(busy));
     settingsButton.disabled = busy;
     if (busy) setSettingsOpen(false);
     for (const control of [captureButton, selectElementButton, targetTrigger, refreshButton, svgToggle, proxyToggle, concurrencyTrigger, widthTrigger, customWidth, root.querySelector(".close")]) control.disabled = busy;
-    captureButtonSpinner.classList.add("hidden");
+    captureButtonSpinner.classList.toggle("hidden", !busy || !inlineCapture);
+    captureButton.querySelector(".action-icon").classList.toggle("hidden", busy && inlineCapture);
     targetController.setOpen(false);
     concurrencyController.setOpen(false);
     widthController.setOpen(false);
@@ -711,18 +798,14 @@ function annotateSettings(container, host, signal) {
     root.classList.add("compact");
     root.dataset.state = state;
     root.querySelector('.session-figma-link')?.remove();
-    sessionText.textContent = state === 'success' ? text.replace(/[，,]\s*去 Figma 粘贴[。]?$/, '') : text;
-    if (state === 'success') {
-      const link = document.createElement('button');
-      link.type = 'button';
-      link.className = 'session-figma-link';
-      link.innerHTML = '<span>去 Figma 粘贴</span>' + ic('arrow-right',{sm:true});
-      link.addEventListener('click', () => window.location.assign('figma://'));
-      root.querySelector('.session-message').after(link);
+    sessionText.textContent = text;
+    if (state === "success" || state === "warning") {
+      root.querySelector(".session-message").after(pasteAction("session-figma-link"));
     }
     const statusIcons = {
       working: "M21 12a9 9 0 1 1-6.219-8.56",
       success: "M20 6 9 17l-5-5",
+      warning: "M12 8v5m0 3h.01M12 3 2 21h20Z",
       error: "m6 6 12 12M18 6 6 18",
       idle: "m9 14-5-5 5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11",
     };
@@ -730,7 +813,10 @@ function annotateSettings(container, host, signal) {
     for (const button of root.querySelectorAll(".session-actions button")) button.hidden = state === "working" || state === "selecting";
     root.querySelector(".session-actions").hidden = state === "working" || state === "selecting";
     const retry = root.querySelector('[data-action="page"]');
-    retry.querySelector(".action-label").textContent = state === "error" ? "重试" : "采集整页";
+    const retryPage = state === "error" && lastScope === "page";
+    retry.querySelector(".action-label").textContent = retryPage ? "重试采集" : "采集整页";
+    root.querySelector('[data-action="element"] .action-label').textContent =
+      state === "error" && !retryPage ? "重新选择" : "选择元素";
   }
   function openSettings() {
     if (captureBusy) return;
@@ -739,10 +825,67 @@ function annotateSettings(container, host, signal) {
     showToolbarTopLayer();
     syncModeUI();
   }
+  // Keep one stable cancel target as the stage changes. Only the stage is live.
+  let progressTimer, startedAt, stopping, committing;
+  const elapsed = document.createElement("span");
+  elapsed.className = "capture-elapsed";
+  elapsed.setAttribute("aria-hidden", "true");
+  const cancel = document.createElement("button");
+  cancel.type = "button";
+  cancel.className = "capture-cancel";
+  cancel.textContent = "取消采集";
+  cancel.title = "取消采集 (Esc)";
+  cancel.setAttribute("aria-keyshortcuts", "Escape");
+  document.addEventListener("keydown", event => {
+    if (event.key !== "Escape" || event.defaultPrevented || event.repeat ||
+        !captureBusy || !cancel.isConnected || cancel.disabled) return;
+    event.preventDefault();
+    cancel.click();
+  }, {signal: lifecycle.signal});
+  cancel.onclick = async () => {
+    const requestId = currentRequestId;
+    if (!requestId || stopping) return;
+    cancel.disabled = true;
+    const result = await chrome.runtime.sendMessage({type:"FIGMA_CAPTURE_CANCEL", requestId}).catch(() => null);
+    if (requestId !== currentRequestId) return;
+    if (!result?.ok) { cancel.disabled = false; return; }
+    updateProgress("正在停止采集…");
+    stopping = true;
+  };
+  function updateProgress(text, phase = "working") {
+    if (stopping || committing) return;
+    committing = phase === "committing";
+    if (committing) phase = "working";
+    if (inlineCapture) {
+      if (!status.classList.contains("working")) setStatus(text, "working");
+      else status.firstElementChild.textContent = text;
+    } else if (phase === "working" && root.dataset.state === "working" && root.classList.contains("compact")) {
+      sessionText.textContent = text;
+    } else showSession(phase, text);
+    const container = inlineCapture ? status : root.querySelector(".session");
+    if (phase === "selecting") {
+      elapsed.remove();
+      cancel.remove();
+    } else {
+      if (root.dataset.state === "working" && !inlineCapture && !elapsed.isConnected && lastScope === "element") {
+        startedAt = performance.now();
+        elapsed.textContent = "";
+      }
+      if (elapsed.parentElement !== container) container.append(elapsed);
+      if (committing) cancel.remove();
+      else if (cancel.parentElement !== container) container.append(cancel);
+    }
+  }
+  function stopProgress() {
+    clearInterval(progressTimer);
+    clearInterval(keepAliveTimer);
+    elapsed.remove();
+    cancel.remove();
+  }
+  lifecycle.signal.addEventListener("abort", stopProgress, {once:true});
   const onProgress = message => {
     if (message?.type !== "FIGMA_CAPTURE_PROGRESS" || !captureBusy || message.requestId !== currentRequestId) return;
-    if (inlineCapture) setStatus(message.text);
-    else showSession(message.phase, message.text);
+    updateProgress(message.text, message.phase);
   };
   chrome.runtime.onMessage.addListener(onProgress);
   window.__webToFigmaToolbar = {
@@ -822,7 +965,7 @@ function annotateSettings(container, host, signal) {
     });
     content.addEventListener("keydown", (event) => {
       const optionNodes = Array.from(content.querySelectorAll(".select-item"));
-      const current = optionNodes.indexOf(document.activeElement);
+      const current = optionNodes.indexOf(uiActiveElement());
       if (event.key === "ArrowDown") {
         event.preventDefault();
         optionNodes[(current + 1 + optionNodes.length) % optionNodes.length]?.focus();
@@ -839,13 +982,18 @@ function annotateSettings(container, host, signal) {
     return { setOpen, select, replace };
   }
 
+  function clearCaptureResult() {
+    if (captureBusy || status.classList.contains("hidden")) return;
+    setStatus("");
+    glassCapture?.reset();
+  }
   const targetController = createSelectController({
     trigger: targetTrigger,
     valueNode: targetValue,
     content: targetContent,
     input: targetSelect,
     items: [{ value: "stable", label: "完整页面（自动含内嵌）" }],
-    onChange: () => { pageFeedback = null; syncModeUI(); },
+    onChange: () => { clearCaptureResult(); pageFeedback = null; syncModeUI(); },
   });
 
   const concurrencyController = createSelectController({
@@ -872,12 +1020,17 @@ function annotateSettings(container, host, signal) {
     onChange: () => { updateWidthUI(); if (widthInput.value === "custom") customWidth.focus(); },
   });
   widthController.select("1920", "1920 px", false);
-  customWidth.addEventListener("input", () => { widthInput.value = customWidth.value.trim() ? "custom" : "1920"; updateWidthUI(); });
+  customWidth.addEventListener("input", () => {
+    clearCaptureResult();
+    widthInput.value = customWidth.value.trim() ? "custom" : "1920";
+    updateWidthUI();
+  });
   presets.addEventListener("click", event => {
     const button = event.target.closest('button[data-width]');
     if (!button || captureBusy) return;
+    clearCaptureResult();
     customWidth.value = '';
-    widthController.select(button.dataset.width, button.dataset.width + ' px', false);
+    widthController.select(button.dataset.width, button.dataset.width === 'current' ? '当前窗口' : button.dataset.width + ' px', false);
     updateWidthUI();
   });
 
@@ -903,6 +1056,7 @@ function annotateSettings(container, host, signal) {
     modeHint.textContent = pageFeedback?.text || (iframeMode
       ? `同时采集主页面和「${name}」，保留原来的页面位置。`
       : "如需补充内嵌页面，可点击“查找”。");
+    glassControls?.refresh();
     modeHint.classList.toggle("error", pageFeedback?.kind === "error");
     modeHint.classList.toggle("hidden", !pageFeedback && !iframeMode);
     modeHint.classList.toggle('scan-result', pageFeedback?.kind === 'found');
@@ -913,7 +1067,9 @@ function annotateSettings(container, host, signal) {
       const action = document.createElement('button');
       action.type = 'button';
       action.textContent = '查看并选择';
-      action.addEventListener('click', () => targetController.setOpen(true));
+      action.addEventListener('click', () => {
+        if (!glassControls?.openSelect(targetTrigger)) targetController.setOpen(true);
+      });
       const detail = document.createElement('span');
       detail.textContent = iframeMode ? `当前：主页面 +「${name}」` : '自动采集主页面及可访问的可见内嵌页面。';
       modeHint.append(summary, action, detail);
@@ -921,30 +1077,33 @@ function annotateSettings(container, host, signal) {
     setButtonLabel("采集整页");
   }
 
+  let scanId = 0;
+  function setScanning(busy) {
+    refreshButton.disabled = targetTrigger.disabled = busy || captureBusy;
+    refreshButton.setAttribute("aria-busy", String(busy));
+    refreshButton.classList.toggle("loading", busy);
+    refreshButton.querySelector(":scope > .scan-label").textContent = busy ? "扫描中…" : "扫描页面";
+    glassControls?.refresh();
+  }
   async function refreshFrames() {
     if (captureBusy || refreshButton.disabled) return;
     const previous = targetSelect.value;
-    refreshButton.disabled = true;
-    targetTrigger.disabled = true;
-    refreshButton.classList.add("loading");
-    setPageFeedback("正在查找内嵌页面…");
+    const id = ++scanId;
+    setScanning(true);
     try {
       const response = await chrome.runtime.sendMessage({ type: "FIGMA_CAPTURE_INSPECT_FRAMES" });
+      if (id !== scanId || lifecycle.signal.aborted) return;
       if (!response?.ok) throw new Error(response?.error || "后台未返回结果");
       const frames = (response.frames || []).filter(frame => frame.frameId !== 0);
       replaceTargetItems(frames, previous);
       if (!frames.length) setPageFeedback("未找到内嵌页面，继续采集主页面即可。");
-      else if (targetSelect.value.startsWith("frame:")) {
-        const frame = frames.find(item => item.frameId === Number(targetSelect.value.slice(6)));
-        setPageFeedback(`发现 ${frames.length} 个内嵌页面`, 'found');
-      } else setPageFeedback(`发现 ${frames.length} 个内嵌页面`, 'found');
+      else setPageFeedback(`发现 ${frames.length} 个内嵌页面`, 'found');
     } catch (error) {
+      if (id !== scanId || lifecycle.signal.aborted) return;
       console.warn("Frame discovery:", error);
       setPageFeedback("查找失败，请重试。当前选择保持不变。", "error");
     } finally {
-      refreshButton.disabled = captureBusy;
-      targetTrigger.disabled = captureBusy;
-      refreshButton.classList.remove("loading");
+      if (id === scanId && !lifecycle.signal.aborted) setScanning(false);
     }
   }
 
@@ -959,16 +1118,6 @@ function annotateSettings(container, host, signal) {
     if (open) {
       targetController.setOpen(false);
       widthController.setOpen(false);
-      const rect = settingsButton.getBoundingClientRect();
-      settingsPanel.style.position = 'fixed';
-      const panelWidth = Math.min(300, window.innerWidth - 24);
-      settingsPanel.style.width = panelWidth + 'px';
-      settingsPanel.style.left = Math.max(12, Math.min(rect.right - panelWidth, window.innerWidth - panelWidth - 12)) + 'px';
-      const above = rect.top - 20, below = window.innerHeight - rect.bottom - 20;
-      const upwards = above >= Math.min(settingsPanel.scrollHeight, 260) || above >= below;
-      settingsPanel.style.maxHeight = Math.max(0, upwards ? above : below) + 'px';
-      settingsPanel.style.top = upwards ? 'auto' : rect.bottom + 8 + 'px';
-      settingsPanel.style.bottom = upwards ? window.innerHeight - rect.top + 8 + 'px' : 'auto';
       settingsPanel.querySelector('h2')?.focus({ preventScroll: true });
     } else {
       concurrencyController.setOpen(false);
@@ -981,13 +1130,22 @@ function annotateSettings(container, host, signal) {
     if (opening) refreshWrap?.setAttribute('data-tooltip-dismissed', '');
     setSettingsOpen(opening);
   });
-  document.addEventListener('pointerdown', event => {
-    // Settings is a navigation view and stays open until another view is selected.
-  }, { signal: lifecycle.signal });
+  // Remember the open menu before the SDK's key handler starts closing it.
+  let menuEscape;
+  window.addEventListener("keydown", event => {
+    if (event.key !== "Escape" || root.dataset.view !== "settings") return;
+    const shadow = concurrencyTrigger.previousElementSibling?.shadowRoot;
+    if (shadow?.querySelector("[data-glass-popup][data-open], button[aria-expanded=true]")) menuEscape = event;
+    if (!concurrencyContent.classList.contains("hidden")) {
+      menuEscape = event;
+      concurrencyController.setOpen(false);
+      concurrencyTrigger.focus({preventScroll: true});
+    }
+  }, {capture: true, signal: lifecycle.signal});
   document.addEventListener('keydown', event => {
     if (event.key === 'Escape' && !settingsPanel.classList.contains('hidden')) {
-      if (!concurrencyContent.classList.contains('hidden')) { concurrencyController.setOpen(false); concurrencyTrigger.focus(); }
-      else setSettingsOpen(false, true);
+      if (event.defaultPrevented || event === menuEscape || event.repeat) return;
+      setSettingsOpen(false, true);
     }
   }, { signal: lifecycle.signal });
   window.addEventListener('resize', () => concurrencyController.setOpen(false), { signal: lifecycle.signal });
@@ -995,7 +1153,7 @@ function annotateSettings(container, host, signal) {
   settingsPanel.addEventListener('scroll', () => concurrencyController.setOpen(false), { signal: lifecycle.signal });
   root.querySelector(".close").addEventListener("click", closeToolbar);
   document.addEventListener("pointerdown", (event) => {
-    const shell = event.target.closest?.(".select-shell");
+    const shell = event.composedPath().find(node => node instanceof Element && node.matches(".select-shell"));
     if (!shell || !root.contains(shell)) {
       targetController.setOpen(false);
       concurrencyController.setOpen(false);
@@ -1053,10 +1211,13 @@ function annotateSettings(container, host, signal) {
   });
 
   async function startCapture(scope = "page", {inlineStatus = false} = {}) {
-    if (captureBusy || refreshButton.disabled) return false;
+    if (captureBusy) return false;
     const captureWidth = scope === "element" ? null : getCaptureWidth();
     if (Number.isNaN(captureWidth)) { customWidth.focus(); updateWidthUI(); return false; }
     if (root.dispatchEvent(new CustomEvent('w2f-before-capture',{cancelable:true})) === false) return false;
+    // Frame discovery is optional. A late reply must not change an active job.
+    if (refreshButton.disabled) { ++scanId; setScanning(false); }
+    const fromPanel = !root.classList.contains("compact");
     inlineCapture = inlineStatus;
     lastScope = scope;
     currentRequestId = crypto.randomUUID?.() || `capture-${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -1068,46 +1229,65 @@ function annotateSettings(container, host, signal) {
       enhanceSvg: svgToggle.checked, captureWidth,
     };
     setCaptureBusy(true);
+    if (!inlineStatus) setStatus("");
     const progress = scope === "element" ? "正在准备元素选择…" : "正在准备采集…";
-    if (inlineStatus) setStatus(progress);
-    else showSession("working", progress);
+    stopping = committing = false;
+    startedAt = performance.now();
+    cancel.disabled = false;
+    elapsed.textContent = "";
+    progressTimer = setInterval(() => {
+      const seconds = Math.floor((performance.now() - startedAt) / 1000);
+      if (seconds && elapsed.isConnected) elapsed.textContent = seconds + " 秒";
+    }, 1000);
+    updateProgress(progress);
+    if (inlineStatus) {
+      const body = root.querySelector(".body");
+      body.scrollTop = body.scrollHeight;
+    }
     try {
       const response = await chrome.runtime.sendMessage(message);
       if (!response?.ok) throw new Error(response?.error || "后台未返回结果，请刷新网页重试");
       if (response.cancelled) {
-        if (!inlineStatus) showSession("idle", "已退出选择，剪贴板保持原内容");
-        setStatus("已退出元素选择，可重新选择或采集整页。");
-      } else {
-        const label = response.mode === "element" ? "所选元素" : response.mode === "iframe" ? "完整页面" : "页面";
-        if (!inlineStatus) showSession("success", label + "已复制，去 Figma 粘贴");
-        setStatus(label + "已复制，去 Figma 粘贴。", "success");
-        if (response.warnings?.length) {
-          const text = "已复制，部分内容需检查：" + response.warnings.join("；");
-          if (!inlineStatus) showSession("success", text);
-          setStatus(text, "error", {copied: inlineStatus});
+        const message = stopping || scope === "page" ? "已取消采集，剪贴板保持原内容" : "已退出选择，剪贴板保持原内容";
+        const text = response.viewportWarning ? message + "，" + response.viewportWarning : message;
+        if (scope === "element" && fromPanel && !response.viewportWarning) {
+          root.style.display = "";
+          root.classList.remove("compact");
+          showToolbarTopLayer();
+          setStatus(stopping ? text : "");
+        } else {
+          if (!inlineStatus) showSession("idle", text);
+          else glassCapture?.reset();
+          setStatus(inlineStatus ? text : "");
         }
-      }
-      if (response.viewportWarning) {
-        const text = (response.cancelled ? "已退出选择；" : "已复制；") + response.viewportWarning;
-        if (!inlineStatus) showSession(response.cancelled ? "idle" : "success", text);
-        setStatus(text, "error", {copied: inlineStatus && !response.cancelled});
+      } else {
+        const label = response.mode === "element" ? "所选元素" : "页面";
+        const warnings = new Set(response.warnings || []);
+        if (warnings.has("部分资源未采集")) warnings.delete("部分图片未加载");
+        if (response.viewportWarning) warnings.add(response.viewportWarning);
+        const kind = warnings.size ? "warning" : "success";
+        const text = label + "已复制 · " + pasteKeys + " 粘贴" +
+          (warnings.size ? "\n" + [...warnings].join("，") : "");
+        if (!inlineStatus) showSession(kind, text);
+        setStatus(inlineStatus ? text : "", kind, {copied: true});
       }
       return !response.cancelled;
     } catch (error) {
       const text = error?.message || String(error);
       if (!inlineStatus) showSession("error", "采集失败：" + text);
-      setStatus("采集失败：" + text, "error");
+      setStatus(inlineStatus ? "采集失败：" + text : "", "error");
       return false;
     } finally {
+      stopProgress();
       inlineCapture = false;
       setCaptureBusy(false);
       currentRequestId = null;
       root.dispatchEvent(new CustomEvent('w2f-after-capture'));
     }
   }
-  captureButton.addEventListener("click", () => startCapture("page"));
+  captureButton.addEventListener("click", () => startCapture("page", {inlineStatus: true}));
   selectElementButton.addEventListener("click", () => startCapture("element"));
-  root.querySelector('[data-action="page"]').addEventListener("click", () => startCapture(root.dataset.state === "error" ? lastScope : "page"));
+  root.querySelector('[data-action="page"]').addEventListener("click", () => startCapture("page"));
   root.querySelector('[data-action="element"]').addEventListener("click", () => startCapture("element"));
   root.querySelector('[data-action="settings"]').addEventListener("click", openSettings);
   root.querySelector('[data-action="close"]').addEventListener("click", closeToolbar);
@@ -1151,7 +1331,7 @@ function annotateSettings(container, host, signal) {
 
 
     #${ROOT_ID}[data-view="settings"]>.body{display:none}
-    #${ROOT_ID}[data-view="settings"]>.settings-panel{position:static!important;width:auto!important;max-height:calc(100vh - 96px)!important;border:0;border-radius:0 0 12px 12px;box-shadow:none;padding:20px 16px}
+    #${ROOT_ID}[data-view="settings"]>.settings-panel{position:relative!important;width:auto!important;max-height:calc(100vh - 96px)!important;border:0;border-radius:0 0 12px 12px;box-shadow:none;padding:20px 16px}
     #${ROOT_ID}[data-view="assets"]>.bar,#${ROOT_ID}[data-view="assets"]>.body,#${ROOT_ID}[data-view="assets"]>.settings-panel{display:none!important}
     #${ROOT_ID}[data-view="assets"]:not(.compact){border-color:transparent;box-shadow:none;background:transparent}
     #${ROOT_ID}.compact>.feature-nav{display:none}
@@ -1172,7 +1352,7 @@ function annotateSettings(container, host, signal) {
     #${ROOT_ID}[data-view="settings"]:not(.compact){height:auto;max-height:calc(100vh - 32px)}
     #${ROOT_ID}[data-view="settings"]>.settings-panel{max-height:calc(100vh - 90px)!important;padding-bottom:16px}
     #${ROOT_ID}[data-view="assets"]:not(.compact){height:min(calc(var(--feature-height) + 200px),calc(100vh - 32px))}
-    #${ROOT_ID} .settings-panel .switch{all:unset!important;box-sizing:border-box!important;position:relative!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;width:40px!important;height:28px!important;flex:none!important;cursor:pointer!important}
+    #${ROOT_ID} .settings-panel .switch:not([data-w2f-glass-original]){all:unset!important;box-sizing:border-box!important;position:relative!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;width:40px!important;height:28px!important;flex:none!important;cursor:pointer!important}
     #${ROOT_ID} .settings-panel .switch input{all:unset!important;box-sizing:border-box!important;position:absolute!important;inset:0!important;width:100%!important;height:100%!important;opacity:0!important;z-index:1!important;cursor:pointer!important;appearance:none!important}
     #${ROOT_ID} .settings-panel .switch .slider{all:unset!important;display:block!important;position:relative!important;box-sizing:border-box!important;flex:none!important;width:32px!important;height:18px!important;border-radius:999px!important;background:#e8e8e8!important;pointer-events:none!important;transition:background-color .2s!important}
     #${ROOT_ID} .settings-panel .switch .slider::before{content:none!important}
@@ -1226,7 +1406,7 @@ function annotateSettings(container, host, signal) {
     #${ROOT_ID} .ov-big{padding:8px 0;border-top:1px solid #e8e8e8;font-size:28px;line-height:36px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     #${ROOT_ID} .ov-font{display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid #e8e8e8}
     #${ROOT_ID} .ov-font:nth-of-type(n+4){display:none}
-    #${ROOT_ID} .ov-fonts.all .ov-font{display:flex}
+    #${ROOT_ID} .ov-fonts.ov-all .ov-font{display:flex}
     #${ROOT_ID} .ov-aa{flex:none;width:32px;font-size:20px;font-weight:600;line-height:28px}
     #${ROOT_ID} .ov-font div:last-child{min-width:0}
     #${ROOT_ID} .ov-font b{display:block;font-size:13px;font-weight:500;line-height:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1281,6 +1461,18 @@ function annotateSettings(container, host, signal) {
     return c;
   }
   const ovOwn=sh=>!!(sh.ownerNode&&(root.contains(sh.ownerNode)||sh.ownerNode.id===STYLE_ID));
+  // Overview and design docs can subscribe to the same in-flight DOM walk.
+  // Never reuse finished measurements after a resize or a manual refresh.
+  let pendingAnalysis;
+  function pageAnalysis() {
+    const key = JSON.stringify([location.href, innerWidth, innerHeight]);
+    if (pendingAnalysis?.key === key) return pendingAnalysis.promise;
+    const promise = analyzePage().finally(() => {
+      if (pendingAnalysis?.promise === promise) pendingAnalysis = null;
+    });
+    pendingAnalysis = {key, promise};
+    return promise;
+  }
   async function analyzePage(){
     const styleCache=new WeakMap();const readStyle=el=>{let cs=styleCache.get(el);if(!cs){cs=getComputedStyle(el);styleCache.set(el,cs);}return cs;};
     let sliceStart=performance.now();
@@ -1375,7 +1567,7 @@ function annotateSettings(container, host, signal) {
     while(walker.nextNode()){
       if(++visited>6000)break;
       visit(walker.currentNode);
-      if(performance.now()-sliceStart>8){await new Promise(resolve=>setTimeout(resolve,0));if(lifecycle.signal.aborted)throw Error("分析已取消");sliceStart=performance.now();}
+      if(performance.now()-sliceStart>8){await yieldUI();if(lifecycle.signal.aborted)throw Error("分析已取消");sliceStart=performance.now();}
     }
     // ---- 排版 ----
     const all=[...styles.values()];
@@ -1505,6 +1697,21 @@ function annotateSettings(container, host, signal) {
     const iconLink=document.querySelector('link[rel~="icon"]')?.href||location.origin+'/favicon.ico';
     return {host:location.hostname,title:document.title,icon:iconLink,layout,width,border,grid,head,body,fontList,roles,palette,iconInfo:icon,spacing:{base,basePct,scale,gapList,padList},motion,contrast:{list:cList,pass:cPass},stats,truncated:visited>6000};
   }
+  const contrastRow=e=>`<div class="ov-crow"><span class="ov-csample" style="color:${e.fgHex};background:${e.bgHex}">Aa</span><div class="ov-ctext"><b>${ovEsc(e.sample||'—')}</b><span>${e.fgHex} / ${e.bgHex}${e.large?' · 大字':''}</span></div><div class="ov-cres ${e.pass?'ov-yes':'ov-no'}">${e.ratio.toFixed(2)}<em>需 ${e.need}</em></div></div>`;
+  function appendContrastRows(list){
+    const rows=ovData.contrast.list;
+    const start=list.querySelectorAll('.ov-crow').length;
+    const end=Math.min(start+40,rows.length);
+    list.querySelector('.ov-next')?.remove();
+    list.insertAdjacentHTML('beforeend',rows.slice(start,end).map(contrastRow).join(''));
+    if(end<rows.length){
+      const next=document.createElement('button');
+      next.type='button';
+      next.className='ov-link ov-next';
+      next.textContent=`加载更多（剩余 ${rows.length-end} 项）`;
+      list.append(next);
+    }
+  }
   function ovHtml(d){
     const fmt=s=>{
       if(!s)return '—';
@@ -1525,19 +1732,18 @@ function annotateSettings(container, host, signal) {
       const b=e.bez,path=b?`M4,46 C${4+b[0]*92},${46-b[1]*40} ${4+b[2]*92},${46-b[3]*40} 96,6`:'M4,46 L96,6';
       return `<div class="ov-curve"><b>${ovEsc(e.name)}</b><svg viewBox="0 0 100 52" preserveAspectRatio="none"><path d="${path}" fill="none" stroke="#8d8d8d" stroke-width="2.5" vector-effect="non-scaling-stroke"/><path d="${path}" fill="none" stroke="#38bdf8" stroke-width="2.5" pathLength="100" stroke-dasharray="30 100" stroke-dashoffset="-70" vector-effect="non-scaling-stroke"/></svg></div>`;
     };
-    const crow=e=>`<div class="ov-crow"><span class="ov-csample" style="color:${e.fgHex};background:${e.bgHex}">Aa</span><div class="ov-ctext"><b>${ovEsc(e.sample||'—')}</b><span>${e.fgHex} / ${e.bgHex}${e.large?' · 大字':''}</span></div><div class="ov-cres ${e.pass?'ov-yes':'ov-no'}">${e.ratio.toFixed(2)}<em>需 ${e.need}</em></div></div>`;
     const c=d.contrast,st=d.stats,catDef=[['doc','文档','#f87171'],['script','脚本','#a78bfa'],['css','样式表','#2dd4bf'],['img','图片','#f59e0b'],['xhr','Fetch/XHR','#60a5fa'],['other','其他','#4ade80']];
     const motionText=m.level==='None'?'没有检测到过渡或动画。':`本页面的动效表现为 ${m.level}。时长主要集中在 ${m.duration}ms 左右。主要缓动曲线为 ${m.easing.map(e=>e.name)[0]||'—'}。${m.props.length?'悬停主要改变 '+m.props.join('、')+'。':''}`;
     return `
       <div class="ov-card"><div class="ov-site"><div class="ov-fav"><img alt="" src="${ovEsc(d.icon)}"></div><div class="ov-site-t"><b>@${ovEsc(d.host)}</b><span>${ovEsc(d.title||'')}</span></div></div></div>
       <div class="ov-card"><div class="ov-card-h"><span>概览</span><span>${d.layout}</span></div><div class="ov-stats">${stat('布局',d.layout)}${stat('内容宽度',d.width)}${stat('边框',d.border)}${stat('网格',d.grid)}</div></div>
-      <div class="ov-card"><div class="ov-card-h"><span>排版</span>${d.fontList.length>3?'<button type="button" class="ov-link ov-more">查看全部 ›</button>':''}</div>
+      <div class="ov-card"><div class="ov-card-h"><span>排版</span>${d.fontList.length>3?'<button type="button" class="ov-link ov-more" aria-expanded="false">查看全部 ›</button>':''}</div>
         <div class="ov-two"><div><b>标题体系</b><span>${fmt(d.head)}</span></div><div><b>正文体系</b><span>${fmt(d.body)}</span></div></div>
         <div class="ov-sample" style="${ff(d.head)}">AaBbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUuVvWwXxYyZz 0123456789</div>
         <div class="ov-big" style="${ff(d.head)}">${ovEsc(d.head?d.head.family:'—')}</div>
         <div class="ov-fonts ov-toggle">${fonts||'<div class="ov-empty">页面上没有检测到文字</div>'}</div></div>
       <div class="ov-card"><div class="ov-card-h"><span>调色板</span><span>点击色块复制</span></div>${roles?`<div class="ov-roles">${roles}</div>`:'<div class="ov-empty">没有检测到主要颜色</div>'}</div>
-      <div class="ov-card"><div class="ov-card-h"><span>颜色</span>${d.palette.length>14?'<button type="button" class="ov-link ov-more">查看全部 ›</button>':''}</div>${cols?`<div class="ov-cols ov-toggle">${cols}</div>`:'<div class="ov-empty">没有检测到颜色</div>'}</div>
+      <div class="ov-card"><div class="ov-card-h"><span>颜色</span>${d.palette.length>14?'<button type="button" class="ov-link ov-more" aria-expanded="false">查看全部 ›</button>':''}</div>${cols?`<div class="ov-cols ov-toggle">${cols}</div>`:'<div class="ov-empty">没有检测到颜色</div>'}</div>
       <div class="ov-card"><div class="ov-card-h"><span>图标</span><span>${ovEsc(d.iconInfo.lib)}${d.iconInfo.total?' '+d.iconInfo.style:''}</span></div>
         ${d.iconInfo.nodes.length?`<div class="ov-icons${d.iconInfo.dark?' ov-dark':''}"></div>`:''}
         <div class="ov-stats">${stat('图标库',d.iconInfo.lib)}${stat('样式',d.iconInfo.style)}${stat('尺寸',d.iconInfo.size)}${stat('描边',d.iconInfo.stroke)}</div>
@@ -1554,10 +1760,10 @@ function annotateSettings(container, host, signal) {
         ${m.easing.length?`<div class="ov-sub">缓动曲线</div><div class="ov-curves">${m.easing.map(curve).join('')}</div>`:''}
         ${m.props.length?`<div class="ov-sub">悬停模式</div><div class="ov-tags">${m.props.map(p=>`<span>${p}</span>`).join('')}</div>`:''}`}
         <div class="ov-rm ${m.reduced?'ov-yes':''}">${m.reduced?'已遵循 prefers-reduced-motion。':'未检测到对 prefers-reduced-motion 的适配。'}</div></div>
-      <div class="ov-card"><div class="ov-card-h"><span>对比度检查</span>${c.list.length>3?'<button type="button" class="ov-link ov-more">查看全部 ›</button>':''}</div>
+      <div class="ov-card"><div class="ov-card-h"><span>对比度检查</span>${c.list.length>3?'<button type="button" class="ov-link ov-more" aria-expanded="false">查看全部 ›</button>':''}</div>
         <div class="ov-p">按 WCAG 2.0 对比度（正文 4.5:1，大字 3:1）检查文字与背景。</div>
         <div class="ov-stats ov-stats3"><div class="ov-stat ov-lg ov-pass"><b>${c.pass}</b><span>通过</span></div><div class="ov-stat ov-lg ov-fail"><b>${c.list.length-c.pass}</b><span>未通过</span></div><div class="ov-stat ov-lg"><b>${c.list.length}</b><span>总计</span></div></div>
-        ${c.list.length?`<div class="ov-clist ov-toggle">${c.list.slice(0,40).map(crow).join('')}</div>`:''}</div>
+        ${c.list.length?`<div class="ov-clist ov-toggle">${c.list.slice(0,3).map(contrastRow).join('')}</div>`:''}</div>
       <div class="ov-card"><div class="ov-card-h"><span>页面体积</span></div>
         <div class="ov-bigv">${ovBytes(st.total)}</div>
         <div class="ov-sizebox"><div class="ov-sizebar">${catDef.filter(x=>st.cat[x[0]]>0).map(([k,,col])=>`<i style="flex:${st.cat[k]};background:${col}"></i>`).join('')||'<i style="flex:1;background:#e8e8e8"></i>'}</div>
@@ -1618,7 +1824,8 @@ function annotateSettings(container, host, signal) {
     #${ROOT_ID} .ov-rm{margin-top:10px;font-size:12px;line-height:16px;color:#8d8d8d;text-align:center}
     #${ROOT_ID} .ov-rm.ov-yes{color:#218358}
     #${ROOT_ID} .ov-clist{margin-top:8px}
-    #${ROOT_ID} .ov-clist:not(.ov-all) .ov-crow:nth-child(n+4){display:none}
+    #${ROOT_ID} .ov-clist:not(.ov-all) .ov-crow:nth-child(n+4),#${ROOT_ID} .ov-clist:not(.ov-all) .ov-next{display:none}
+    #${ROOT_ID} .ov-clist .ov-next{display:flex;margin:10px auto 0;min-height:28px;padding-inline:12px}
     #${ROOT_ID} .ov-crow{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid #e8e8e8}
     #${ROOT_ID} .ov-csample{flex:none;width:34px;height:28px;border-radius:6px;border:1px solid #0000001a;display:grid;place-items:center;font-weight:600;font-size:13px}
     #${ROOT_ID} .ov-ctext{flex:1;min-width:0}
@@ -1640,24 +1847,38 @@ function annotateSettings(container, host, signal) {
   function renderOverview(force){
     const key=location.href;
     if(!force&&ovKey===key&&ovPanel.dataset.ready==='1')return;
+    if(ovPanel.dataset.ready==='0' && ovKey===key)return;
+    ovKey=key;
     const token=++ovToken;ovPanel.dataset.ready='0';
     const headHtml=ovHeadHtml;
     ovPanel.innerHTML=headHtml+'<div class="ov-loading">正在分析页面…</div>';
-    setTimeout(async()=>{
+    loadingState(ovPanel.querySelector('.ov-loading'),true);
+    ovPanel.querySelector('.ov-refresh').disabled=true;
+    afterPaint(async()=>{
       if(token!==ovToken||lifecycle.signal.aborted)return;let d;
-      try{d=await analyzePage();if(token!==ovToken||lifecycle.signal.aborted)return;}catch(e){ovPanel.innerHTML=headHtml+'<div class="ov-loading">分析失败：'+ovEsc(e&&e.message||e)+'</div>';return;}
+      try{d=await pageAnalysis();if(token!==ovToken||lifecycle.signal.aborted)return;}catch(e){if(token!==ovToken||lifecycle.signal.aborted)return;ovPanel.dataset.ready='error';ovPanel.innerHTML=headHtml+'<div class="ov-loading">分析失败：'+ovEsc(e&&e.message||e)+'</div>';return;}
       ovData=d;
       ovKey=key;ovPanel.innerHTML=headHtml+ovHtml(d);ovPanel.dataset.ready='1';
       const strip=ovPanel.querySelector('.ov-icons');
       if(strip)for(const n of d.iconInfo.nodes)strip.append(n);
       const img=ovPanel.querySelector('.ov-fav img');
       if(img)img.addEventListener('error',()=>{img.remove();ovPanel.querySelector('.ov-fav').textContent=(d.host||'?')[0].toUpperCase();},{once:true});
-    },30);
+    });
   }
   ovPanel.addEventListener('click',async e=>{
     if(e.target.closest('.ov-refresh')){renderOverview(true);return;}
     const more=e.target.closest('.ov-more');
-    if(more){const l=more.closest('.ov-card').querySelector('.ov-toggle');if(l){const on=l.classList.toggle('ov-all');more.textContent=on?'收起':'查看全部 ›';}return;}
+    if(more){
+      const list=more.closest('.ov-card').querySelector('.ov-toggle');
+      if(!list)return;
+      const open=list.classList.toggle('ov-all');
+      if(open&&list.matches('.ov-clist')&&list.childElementCount===3)appendContrastRows(list);
+      more.setAttribute('aria-expanded',String(open));
+      more.textContent=open?'收起':'查看全部 ›';
+      return;
+    }
+    const next=e.target.closest('.ov-next');
+    if(next){appendContrastRows(next.parentElement);return;}
     const sw=e.target.closest('[data-hex]');
     if(sw){
       const hex=sw.dataset.hex;
@@ -1734,6 +1955,9 @@ function annotateSettings(container, host, signal) {
   function dmSetState(kind,msg){
     dmEl.body.classList.toggle('dm-busy',kind==='busy');
     dmEl.body.classList.toggle('dm-err',kind==='err');
+    loadingState(dmEl.state,kind==='busy');
+    for(const button of dmPanel.querySelectorAll('[data-act]'))button.disabled=!dmFiles;
+    dmPanel.querySelector('.dm-regen').disabled=kind==='busy';
     dmEl.state.textContent=msg||'';
   }
   // Re-runs the analysis (when needed) and rebuilds both files. Safe to call repeatedly:
@@ -1743,13 +1967,18 @@ function annotateSettings(container, host, signal) {
     if(!force&&dmFiles&&dmKey===key){dmShow(dmTab);return;}
     const api=dmApi();
     if(!api){dmFiles=null;dmEl.text.value='';dmEl.meta.textContent='';dmSetState('err','DESIGN.md 模块未加载。请在 chrome://extensions 重新加载插件，并刷新本页。');return;}
+    if(dmKey===key&&dmEl.body.classList.contains('dm-busy'))return;
+    dmKey=key;
     const token=++dmToken;
     dmFiles=null;dmEl.text.value='';dmEl.meta.textContent='';
     dmSetState('busy','正在分析页面…');
-    setTimeout(async()=>{
+    afterPaint(async()=>{
       if(token!==dmToken||lifecycle.signal.aborted)return;
       try{
-        const data=await analyzePage();if(token!==dmToken||lifecycle.signal.aborted)return;
+        const data=await pageAnalysis();if(token!==dmToken||lifecycle.signal.aborted)return;
+        dmEl.state.textContent='正在生成设计文档…';
+        await yieldUI();
+        if(token!==dmToken||lifecycle.signal.aborted)return;
         const extras=api.collectExtras();
         const d=new Date(),pad=n=>String(n).padStart(2,'0');
         const out=api.build(data,extras,{
@@ -1761,9 +1990,10 @@ function annotateSettings(container, host, signal) {
         dmKey=key;
         dmSetState('');dmShow(dmTab);
       }catch(err){
+        if(token!==dmToken||lifecycle.signal.aborted)return;
         dmFiles=null;dmSetState('err','生成失败：'+(err&&err.message||err));
       }
-    },30);
+    });
   }
   dmPanel.addEventListener('click',async ev=>{
     const t=ev.target.closest('[data-tab],[data-act],.dm-regen');
@@ -1886,6 +2116,9 @@ function annotateSettings(container, host, signal) {
     ftPanel.classList.toggle('ft-busy',kind==='busy');
     ftPanel.classList.toggle('ft-err',kind==='err');
     ftPanel.classList.toggle('ft-empty',kind==='empty');
+    loadingState(ftEl.state,kind==='busy');
+    for(const button of ftPanel.querySelectorAll('[data-act]'))button.disabled=!ftData?.families?.length;
+    ftPanel.querySelector('.ft-regen').disabled=kind==='busy';
     ftEl.state.textContent=msg||'';
   }
   const ftPct=(a,b)=>b?Math.max(1,Math.round(a/b*100)):0;
@@ -1912,7 +2145,7 @@ function annotateSettings(container, host, signal) {
         <div class="ft-top"><b title="${ovEsc(f.name)}">${ovEsc(f.name)}</b>${tags}</div>
         <div class="ft-sub">${f.weights.length} 种字重 · ${f.styleCount} 种文本样式 · 占文字 ${f.share}%</div>
         <div class="ft-prev" style="font-family:${ovEsc(f.css)}">AaBbCcDdEeFf 中文字体 123</div>
-        <button type="button" class="ft-more">查看 ${f.styles.length} 种文本样式</button>
+        <button type="button" class="ft-more" aria-expanded="false">查看 ${f.styles.length} 种文本样式</button>
         <div class="ft-detail">${rows}</div>
       </div>`;
     }).join('');
@@ -1920,17 +2153,26 @@ function annotateSettings(container, host, signal) {
   }
   function ftGenerate(force){
     const key=location.href;
-    if(!force&&ftData&&ftKey===key){ftRender(ftData);return;}
+    if(!force&&ftData&&ftKey===key)return;
     const api=dmApi();
     if(!api||!api.collectFonts){ftData=null;ftEl.list.innerHTML='';ftEl.count.textContent='';ftEl.meta.textContent='';ftSetState('err','字体模块未加载。请在 chrome://extensions 重新加载插件，并刷新本页。');return;}
+    if(ftKey===key&&ftPanel.classList.contains('ft-busy'))return;
+    ftKey=key;
     const token=++ftToken;
     ftData=null;ftEl.list.innerHTML='';ftEl.count.textContent='';ftEl.meta.textContent='';
     ftSetState('busy','正在扫描页面字体…');
-    setTimeout(()=>{
-      if(token!==ftToken)return;
-      try{ftData=api.collectFonts();ftKey=key;ftRender(ftData);}
-      catch(err){ftData=null;ftSetState('err','扫描失败：'+(err&&err.message||err));}
-    },30);
+    afterPaint(async()=>{
+      if(token!==ftToken||lifecycle.signal.aborted)return;
+      try{
+        const data=api.collectFontsAsync ? await api.collectFontsAsync(lifecycle.signal) : api.collectFonts();
+        if(token!==ftToken||lifecycle.signal.aborted)return;
+        ftData=data;
+        ftRender(data);
+      }catch(err){
+        if(token!==ftToken||lifecycle.signal.aborted)return;
+        ftData=null;ftSetState('err','扫描失败：'+(err&&err.message||err));
+      }
+    });
   }
   function ftMarkdown(d){
     const L=['# Fonts used on '+location.hostname,'',`Captured from ${location.href}. ${d.families.length} font families.`,''];
@@ -1951,7 +2193,7 @@ function annotateSettings(container, host, signal) {
     if(!t)return;
     if(t.classList.contains('ft-regen')){ftGenerate(true);return;}
     if(t.classList.contains('ft-dismiss')){ftEl.hint.hidden=true;try{chrome.storage.local.set({[FT_HINT_KEY]:true});}catch{}return;}
-    if(t.classList.contains('ft-more')){const c=t.closest('.ft-card');const o=c.classList.toggle('open');t.textContent=o?'收起详情':`查看 ${ftData.families[Number(c.dataset.i)].styles.length} 种文本样式`;return;}
+    if(t.classList.contains('ft-more')){const c=t.closest('.ft-card');const o=c.classList.toggle('open');t.setAttribute('aria-expanded',String(o));t.textContent=o?'收起详情':`查看 ${ftData.families[Number(c.dataset.i)].styles.length} 种文本样式`;return;}
     if(t.dataset.styleAct==='info'||t.classList.contains('ft-style-head')){
       const row=t.closest('.ft-style'),open=row.classList.toggle('open');
       row.querySelectorAll('[data-style-act="info"]').forEach(button=>{button.setAttribute('aria-expanded',String(open));button.setAttribute('aria-label',open?'收起样式详情':'展开样式详情');});return;
@@ -1990,7 +2232,7 @@ function annotateSettings(container, host, signal) {
   const ftHasText=n=>{for(const c of n.childNodes)if(c.nodeType===3&&c.nodeValue.trim())return true;return false;};
   function ftTarget(e){
     const el=e.target;
-    if(!(el instanceof Element)||root.contains(el)||el instanceof SVGElement)return null;
+    if(!(el instanceof Element)||el===toolbarShell||root.contains(el)||el instanceof SVGElement)return null;
     if(ftHasText(el)||/^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(el.tagName))return el;
     try{
       const r=document.caretRangeFromPoint&&document.caretRangeFromPoint(e.clientX,e.clientY);
@@ -2055,7 +2297,6 @@ function annotateSettings(container, host, signal) {
     if(view==='home'&&!root.classList.contains('compact'))homeHeight=root.getBoundingClientRect().height;
     const height=Math.min(homeHeight||480,window.innerHeight-32);
     if(root.style.getPropertyValue('--feature-height')!==height+'px')root.style.setProperty('--feature-height',height+'px');
-    const rect=view==='assets'?assetBrowser.host.getBoundingClientRect():root.getBoundingClientRect();
     docking.layout();
   }
   function showHome(){
@@ -2075,7 +2316,7 @@ function annotateSettings(container, host, signal) {
   let navigationFrame=0;const queueNavigation=()=>{if(!navigationFrame)navigationFrame=requestAnimationFrame(()=>{navigationFrame=0;if(!lifecycle.signal.aborted)syncNavigation();});};
   const sizeObserver=new ResizeObserver(queueNavigation);sizeObserver.observe(root);
   const navObserver=new MutationObserver(queueNavigation);
-  navObserver.observe(root,{attributes:true,attributeFilter:['data-view','class','aria-busy']});
+  navObserver.observe(root,{attributes:true,attributeFilter:['data-view','class','data-capturing']});
   window.addEventListener('resize',queueNavigation,{signal:lifecycle.signal});
   root.addEventListener('assets-closed',()=>{if(root.dataset.view==='assets'){root.dataset.view='home';syncNavigation();}},{signal:lifecycle.signal});
   lifecycle.signal.addEventListener('abort',()=>{cancelAnimationFrame(navigationFrame);navObserver.disconnect();sizeObserver.disconnect();},{once:true});
@@ -2098,12 +2339,12 @@ function annotateSettings(container, host, signal) {
     host.style.cssText = "display:block;min-width:0;height:36px";
     const fallbackDisplay = fallback.style.display;
     let reactRoot, disposed = false;
-    let currentLabel, currentDisabled;
+    let currentLabel, currentDisabled, resetKey = 0;
 
     function dispose() {
       if (disposed) return;
       disposed = true;
-      const restoreFocus = document.activeElement === host;
+      const restoreFocus = host.matches(":focus-within");
       try {
         reactRoot?.unmount();
       } finally {
@@ -2113,19 +2354,32 @@ function annotateSettings(container, host, signal) {
       }
     }
 
+    function keepIndicatorInsideButton(button) {
+      // GlassLayer uses this marker to draw a second shape around the status icon.
+      const indicator = button?.querySelector(":scope > [data-glass-drop]");
+      if (!indicator) return;
+      indicator.classList.add("w2f-action-indicator");
+      indicator.removeAttribute("data-glass-drop");
+    }
+
     function update(label, disabled) {
       if (disposed || (label === currentLabel && disabled === currentDisabled)) return;
       currentLabel = label;
       currentDisabled = disabled;
       reactRoot.render(createElement(GlassActionButton, {
         className: "w2f-glass-action",
+        ref: keepIndicatorInsideButton, resetKey,
+        icon: createElement("svg", {
+          viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2,
+          strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true,
+        }, captureIcons["app-window"].map(d => createElement("path", {key: d, d}))),
         material: "tinted",
         size: "sm",
         disabled,
         pendingLabel: "采集中…",
         successLabel: "已复制",
         errorLabel: "重试采集",
-        resetAfter: 1450,
+        resetAfter: 950,
         onAction,
         "aria-label": label,
       }, label));
@@ -2142,7 +2396,6 @@ function annotateSettings(container, host, signal) {
           isolation: isolate;
           width: 100%;
           height: 36px;
-          padding-left: 13px;
           padding-block: 0;
           border: 1px solid #484a51;
           background-color: #25262b;
@@ -2150,12 +2403,27 @@ function annotateSettings(container, host, signal) {
           font: 600 13px/1.4 system-ui, sans-serif;
           text-align: left;
           box-shadow: inset 0 1px 0 #fff3, 0 2px 6px #1113;
+          gap: 6px;
+          justify-content: center;
+          padding-inline: 6px !important;
         }
+        .w2f-glass-action > .shrink-0 { display: none; }
+        .w2f-glass-action[data-state="success"] { color: #fff; opacity: 1; }
+        .w2f-glass-action[data-state="success"] > canvas { filter: brightness(.57); }
+        .w2f-glass-action [data-glass-letter] { animation: none !important; filter: none !important; }
         .w2f-glass-action:hover:not(:disabled) { background-color: #34363e; }
         .w2f-glass-action[data-glass-ready] { background-color: transparent !important; }
         .w2f-glass-action:focus-visible { outline: 2px solid #297afa; outline-offset: 2px; }
-        .w2f-glass-action > [data-glass-drop] { top: 1px; }
-        .w2f-glass-action > [data-glass-fallback] { background: currentColor; }
+        .w2f-glass-action > .w2f-action-indicator {
+          position: static !important;
+          order: -1;
+          flex: none;
+          translate: none !important;
+          width: 16px !important; height: 16px !important;
+          display: grid; place-items: center;
+        }
+        .w2f-glass-action > .w2f-action-indicator svg { width:16px; height:16px; }
+        .w2f-glass-action > [data-glass-fallback] { display: none; }
       `);
       shadow.adoptedStyleSheets = [sheet];
       fallback.before(host);
@@ -2166,11 +2434,15 @@ function annotateSettings(container, host, signal) {
       flushSync(() => update(captureButtonLabel.textContent, fallback.disabled));
       const button = shadow.querySelector("button");
       if (!button) { dispose(); return null; }
-      const hadFocus = document.activeElement === fallback;
+      const hadFocus = uiActiveElement() === fallback;
       fallback.style.display = "none";
       if (hadFocus) button.focus({preventScroll: true});
       signal.addEventListener("abort", dispose, {once: true});
-      return {update};
+      return {update, reset() {
+        resetKey++;
+        currentDisabled = undefined;
+        flushSync(() => update(currentLabel, false));
+      }};
     } catch (error) {
       console.warn("Capture glass unavailable:", error);
       dispose();
@@ -2190,6 +2462,7 @@ function installPageAssets(root, signal, isBusy, closeToolbar) {
   root.append(host);
   const ui = host.attachShadow({mode:'open'});
   ui.innerHTML = `<style>
+    ${loadingStyles}
     :host{font:13px/1.5 "Inter","InterVariable",-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;color:#262626}*{box-sizing:border-box}button{font:inherit;cursor:pointer}button:disabled{opacity:.45;cursor:default}button:focus-visible{outline:2px solid #0090ff;outline-offset:2px}
     .panel{position:relative;height:100%;background:var(--glass-fill);-webkit-backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-sat));backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-sat));border:1px solid var(--glass-stroke);border-radius:14px;box-shadow:0 0 0 1px rgba(16,16,16,.07),0 26px 60px -26px rgba(16,16,16,.42);display:flex;flex-direction:column;overflow:hidden}
     header{flex-shrink:0;padding:14px 16px 10px;display:flex;align-items:center;gap:8px}h2{margin:0;font-size:15px;font-weight:600;flex:1}.icon{width:30px;height:30px;border:0;background:transparent;border-radius:6px;color:#646464;display:grid;place-items:center}.icon:hover{background:#f0f0f0}
@@ -2241,7 +2514,7 @@ function installPageAssets(root, signal, isBusy, closeToolbar) {
     
     header{height:45px;padding:6px 12px;border-bottom:1px solid #e5e7eb;background:#f9f9f9;gap:6px}
     header .title{display:flex;align-items:center;gap:6px;min-width:0;font-size:13px;font-weight:600;flex:1;line-height:20px;color:var(--fg)}
-    header .title-logo{width:24px;height:24px;flex:0 0 24px;object-fit:contain;display:block}
+    header .title-logo{width:24px;height:24px;flex:0 0 24px;display:block;object-fit:contain}
     header .close{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0;border:0;background:transparent;cursor:pointer;color:#646464;border-radius:6px}header .close:hover{background:#f0f0f0}header .close svg{width:16px;height:16px}
     .sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap!important}
     .tools{padding-top:12px}
@@ -2256,7 +2529,6 @@ function installPageAssets(root, signal, isBusy, closeToolbar) {
     /* the assets header is the same bar as every other tab: 48px, 0 10 0 14, hairline, no paint */
     header{height:48px!important;padding:0 10px 0 14px!important;border-bottom:1px solid rgba(16,16,16,.07)!important;background:transparent!important;gap:8px!important}
     header .title{display:flex;align-items:center;gap:6px;min-width:0;flex:1;font:600 13px/20px "Inter","InterVariable",-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;letter-spacing:-.011em;color:var(--fg)}
-    header .title-logo{width:26px;height:26px;flex:0 0 26px;box-sizing:border-box;padding:3px;object-fit:contain;display:block;background:var(--glass-fill-control);border:1px solid var(--border);border-radius:8px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
     header h2{font-size:13px!important;font-weight:600!important;line-height:20px!important;letter-spacing:-.01em}
     header .icon,.header .icon{width:28px!important;height:28px!important;border-radius:6px!important;color:var(--muted-fg)!important}
     header .icon:hover{background:var(--muted)!important;color:var(--fg)!important}
@@ -2273,14 +2545,11 @@ function installPageAssets(root, signal, isBusy, closeToolbar) {
     .download:hover{background:var(--muted)!important}
     .grid{padding:10px 12px 12px!important;gap:8px!important}
     .card{border-radius:8px!important;border-color:var(--border)!important;transition:border-color .15s ease,box-shadow .15s ease}
-    .card:hover{border-color:var(--border-2)!important;box-shadow:var(--shadow-sm)}
-    @keyframes w2f-card-in{from{opacity:0;transform:translateY(6px) scale(.985)}to{opacity:1;transform:none}}
-    .card{animation:w2f-card-in .26s cubic-bezier(.16,1,.3,1) backwards}
-    .grid>.card:nth-child(2){animation-delay:.02s}.grid>.card:nth-child(3){animation-delay:.04s}.grid>.card:nth-child(4){animation-delay:.06s}.grid>.card:nth-child(5){animation-delay:.08s}.grid>.card:nth-child(6){animation-delay:.1s}.grid>.card:nth-child(n+7){animation-delay:.12s}
-    @media (prefers-reduced-motion:reduce){.card{animation:none}}
+    .card:hover{border-color:var(--border-2)!important}
+    .grid .more{grid-column:1/-1;justify-self:center;min-width:156px;padding-inline:14px}
     .meta{padding:8px!important}
     .name{font-size:12px!important;line-height:18px!important;color:var(--fg)!important}
-    .detail{font-size:11px!important;line-height:16px!important;color:var(--muted-fg)!important;margin-top:2px!important}
+    .detail{font-size:12px!important;line-height:18px!important;color:var(--muted-fg)!important;margin-top:2px!important}
     .format{border-radius:4px!important;font-size:11px!important;padding:0 5px!important;background:rgba(0,0,0,.78)!important}
     .actions{gap:4px!important}
     .actions button{width:26px!important;height:26px!important;border-radius:6px!important;padding:0!important;border-color:var(--border)!important}
@@ -2391,7 +2660,7 @@ function installPageAssets(root, signal, isBusy, closeToolbar) {
   }
   const abs = (value,base) => {try {if(!value?.trim()||value.trim().startsWith('#'))return null;const u=new URL(value,base);return /^(https?:|blob:)$/.test(u.protocol)||/^data:image\//i.test(u.href)?u.href:null;}catch{return null;}};
   function release(){ for(const u of urls)URL.revokeObjectURL(u);urls.clear(); }
-  function close(){cardObserver?.disconnect();prefetchWaiting.length=0;generation++;scanning=false;hideToast();host.hidden=true;host.style.display='none';entry.setAttribute('aria-expanded','false');root.dispatchEvent(new Event('assets-closed'));clearPreparedClipboard();release();assets=[];$('.grid').replaceChildren();if(entry.isConnected)entry.focus();}
+  function close(){if(host.hidden)return;cardObserver?.disconnect();prefetchWaiting.length=0;generation++;scanning=false;hideToast();host.hidden=true;host.style.display='none';entry.setAttribute('aria-expanded','false');root.dispatchEvent(new Event('assets-closed'));clearPreparedClipboard();release();assets=[];$('.grid').replaceChildren();if(entry.isConnected)entry.focus();}
   function cleanSvg(svg) {
     const allowed=new Set('svg g path rect circle ellipse line polyline polygon defs symbol use linearGradient radialGradient stop clipPath mask pattern title desc filter feGaussianBlur feOffset feBlend feColorMatrix feComposite feFlood feMerge feMergeNode'.split(' '));
     for(const bad of [...svg.querySelectorAll('*')])if(bad.namespaceURI!=='http://www.w3.org/2000/svg'||!allowed.has(bad.localName))bad.remove();
@@ -2485,7 +2754,10 @@ function installPageAssets(root, signal, isBusy, closeToolbar) {
     return safeName(node.getAttribute('aria-label')||node.querySelector('title')?.textContent||node.getAttribute('data-icon')||lucide||node.id||'icon')+'.svg';
   }
   async function scan(){
-    const token=++generation;clearPreparedClipboard();release();assets=[];shown=90;scanning=true;render();toast({tone:'working',title:'正在扫描页面素材…',anchor:$('.rescan')});
+    const token=++generation;clearPreparedClipboard();release();assets=[];shown=90;scanning=true;hideToast();render();
+    await yieldUI();
+    if(token!==generation||signal.aborted)return;
+    let sliceStart=performance.now();
     const found=new Map(), occurrences=new Map(), docs=new Set(), resourceDocs=new Set(), todo=[document];let inaccessible=0, walked=0, limited=false;
     const add=(key,item,node)=>{
       if(!found.has(key)){found.set(key,{...item,count:1});occurrences.set(key,new Set());}
@@ -2516,7 +2788,11 @@ function installPageAssets(root, signal, isBusy, closeToolbar) {
       while((node=walker.nextNode())){
         if(token!==generation||signal.aborted)return;
         if(++walked>30000){limited=true;break;}
-        if(walked%180===0)await new Promise(r=>setTimeout(r,0));
+        if(performance.now()-sliceStart>=8){
+          await yieldUI();
+          if(token!==generation||signal.aborted)return;
+          sliceStart=performance.now();
+        }
         if(node.shadowRoot)todo.push(node.shadowRoot);
         if(node.localName==='iframe'){try{if(node.contentDocument)todo.push(node.contentDocument);else inaccessible++;}catch{inaccessible++;}}
         // Image discovery is independent of visibility: lazy images and metadata
@@ -2566,11 +2842,23 @@ function installPageAssets(root, signal, isBusy, closeToolbar) {
     for(const b of ui.querySelectorAll('[data-kind]')){const k=b.dataset.kind;b.textContent=`${k==='all'?'全部':k==='svg'?'SVG':'图片'} ${counts[k]}`;b.setAttribute('aria-selected',String(k===kind));b.tabIndex=k===kind?0:-1;}
     $('.download').disabled=scanning||downloading||!filtered().length;$('.rescan').disabled=scanning||downloading;
     const download=$('.download'),downloadLabel=kind==='all'?'下载全部':'下载此分类';
-    download.innerHTML=downloadIcon;download.title=downloadLabel;download.setAttribute('aria-label',downloadLabel);delete download.dataset.originalIcon;download.classList.remove('action-success');
+    if (successTimers.has(download)) {
+      clearTimeout(successTimers.get(download));
+      successTimers.delete(download);
+      restoreLabel(download);
+      download.classList.remove('action-success');
+    }
+    if (!download.querySelector('svg')) download.innerHTML=downloadIcon;
+    download.title=downloadLabel;
+    download.setAttribute('aria-label',downloadLabel);
     const grid=$('.grid');grid.replaceChildren();const list=filtered();
     cardObserver?.disconnect();prefetchWaiting.length=0;
-    if(!list.length){const empty=document.createElement('div');empty.className='empty';empty.textContent=scanning?'正在查找 SVG 和图片…':'没有找到此类素材';grid.append(empty);return;}
-    for(const a of list.slice(0,shown)){
+    if(!list.length){const empty=document.createElement('div');empty.className='empty';loadingState(empty,scanning);empty.textContent=scanning?'正在查找 SVG 和图片…':'没有找到此类素材';grid.append(empty);return;}
+    appendAssets(grid,list,0);
+  }
+  function appendAssets(grid,list,start){
+    const batch=document.createDocumentFragment();
+    for(const a of list.slice(start,shown)){
       const card=document.createElement('article');card.className='card';
       let prefetchTimer=null,prefetchStarted=false;const cardGeneration=generation;
       const schedulePrefetch=delay=>{
@@ -2596,9 +2884,21 @@ function installPageAssets(root, signal, isBusy, closeToolbar) {
       preview.append(actions);
       const meta=document.createElement('div');meta.className='meta';const name=document.createElement('div');name.className='name';name.textContent=a.name;name.title=a.name;
       const detail=document.createElement('div');detail.className='detail';const info=document.createElement('span');info.textContent=`${a.width||'?'} × ${a.height||'?'} · ${a.count} 处`;
-      detail.append(info);meta.append(name,detail);card.append(preview,meta);grid.append(card);
+      detail.append(info);meta.append(name,detail);card.append(preview,meta);batch.append(card);
     }
-    if(list.length>shown){const more=document.createElement('button');more.className='download more';more.textContent=`加载更多（剩余 ${list.length-shown} 项）`;more.onclick=()=>{shown+=90;render();};grid.append(more);}
+    grid.append(batch);
+    if(list.length<=shown)return;
+    const more=document.createElement('button');
+    more.className='download more';
+    more.textContent=`加载更多（剩余 ${list.length-shown} 项）`;
+    more.onclick=()=>{
+      const start=shown, focused=more.matches(':focus-visible');
+      more.remove();
+      shown+=90;
+      appendAssets(grid,list,start);
+      if(focused)grid.children[start]?.querySelector('button')?.focus();
+    };
+    grid.append(more);
   }
   let previewSerial=0;
   function svgNode(text){
@@ -2684,10 +2984,9 @@ function installPageAssets(root, signal, isBusy, closeToolbar) {
   function flashSuccess(button){
     if(!button.isConnected)return;
     if(successTimers.has(button))clearTimeout(successTimers.get(button));
-    if(!button.dataset.originalIcon)button.dataset.originalIcon=button.innerHTML;
-    button.innerHTML=ic('check');
+    showFeedback(button,ic('check'));
     button.classList.remove('action-success');void button.offsetWidth;button.classList.add('action-success');
-    successTimers.set(button,setTimeout(()=>{button.innerHTML=button.dataset.originalIcon;button.classList.remove('action-success');successTimers.delete(button);},1100));
+    successTimers.set(button,setTimeout(()=>{restoreLabel(button);button.classList.remove('action-success');successTimers.delete(button);},1100));
   }
   signal.addEventListener('abort',()=>{for(const timer of successTimers.values())clearTimeout(timer);successTimers.clear();},{once:true});
   async function copyOne(a,button){
@@ -2785,7 +3084,7 @@ function installPageAssets(root, signal, isBusy, closeToolbar) {
   }
   async function writeClipboardFromPage(payload,nativeOnly=false,skipNative=false){
     let target,range,selection,copyHandler,previousRanges=[];
-    const active=document.activeElement;
+    const active=uiActiveElement();
     if(!skipNative)try{
       if(typeof payload.text==='string'&&navigator.clipboard?.writeText){
         await withTimeout(navigator.clipboard.writeText(payload.text),1500,'页面文本剪贴板写入超时');
@@ -2962,7 +3261,7 @@ function installPageAssets(root, signal, isBusy, closeToolbar) {
 
   entry.onclick=()=>{if(isBusy())return;host.hidden=false;host.style.display='block';entry.setAttribute('aria-expanded','true');$('#title').focus();scan();};
   $('.close').onclick=closeToolbar;$('.rescan').onclick=scan;$('.download').onclick=downloadAll;
-  for(const b of ui.querySelectorAll('[data-kind]'))b.onclick=()=>{kind=b.dataset.kind;shown=90;render();};
+  for(const b of ui.querySelectorAll('[data-kind]'))b.onclick=()=>{if(kind===b.dataset.kind)return;kind=b.dataset.kind;shown=90;render();};
   $('.tabs').addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const tabs=[...ui.querySelectorAll('[data-kind]')],i=tabs.indexOf(ui.activeElement);const next=e.key==='Home'?0:e.key==='End'?2:(i+(e.key==='ArrowRight'?1:2))%3;tabs[next].click();tabs[next].focus();});
   ui.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();close();}});
   for(const b of root.querySelectorAll('#figmaCaptureBtn,#figmaSelectElement'))b.addEventListener('click',()=>{if(!host.hidden)close();},{signal});
@@ -3000,14 +3299,22 @@ function installColorPanel({root,after,signal,copy,download,open}) {
   const pickerOpts=FORMATS.map(f=>{const b=el('button','cl-picker-opt',f);b.type='button';b.dataset.value=f;b.setAttribute('role','option');b.setAttribute('aria-selected',String(f===colorFormat));pickerMenu.append(b);return b;});
   picker.append(pickerBtn,pickerMenu);tools.append(picker);
   const select={get value(){return colorFormat;}};
-  function pickerOpen(on,focus){picker.classList.toggle('on',on);pickerBtn.setAttribute('aria-expanded',String(on));const cur=pickerOpts.find(o=>o.dataset.value===colorFormat);if(on){if(focus&&cur)cur.focus();}else if(picker.contains(document.activeElement))pickerBtn.focus();}
-  function setFormat(f){if(f!==colorFormat){colorFormat=f;pickerVal.textContent=f;for(const b of pickerOpts)b.setAttribute('aria-selected',String(b.dataset.value===f));render();}pickerOpen(false);}
+  function pickerOpen(on,focus){picker.classList.toggle('on',on);pickerBtn.setAttribute('aria-expanded',String(on));const cur=pickerOpts.find(o=>o.dataset.value===colorFormat);if(on){if(focus&&cur)cur.focus();}else if(picker.contains(uiActiveElement()))pickerBtn.focus();}
+  function setFormat(f){
+    if(f!==colorFormat){
+      colorFormat=f;
+      pickerVal.textContent=f;
+      for(const b of pickerOpts)b.setAttribute('aria-selected',String(b.dataset.value===f));
+      for(const {button, caption, row} of rendered) updateLabel(button,caption,row);
+    }
+    pickerOpen(false);
+  }
   pickerBtn.onclick=e=>{e.stopPropagation();pickerOpen(!picker.classList.contains('on'));};
   pickerBtn.addEventListener('keydown',e=>{if(e.key==='Escape'){pickerOpen(false);}else if(e.key==='ArrowDown'||e.key==='Enter'||e.key===' '){e.preventDefault();pickerOpen(true,true);}});
   for(const b of pickerOpts)b.onclick=e=>{e.stopPropagation();setFormat(b.dataset.value);};
-  pickerMenu.addEventListener('keydown',e=>{const i=pickerOpts.indexOf(document.activeElement);if(e.key==='Escape'){e.preventDefault();pickerOpen(false);}else if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();pickerOpts[(i+(e.key==='ArrowDown'?1:-1)+pickerOpts.length)%pickerOpts.length].focus();}else if(e.key==='Enter'||e.key===' '){e.preventDefault();if(i>=0)setFormat(pickerOpts[i].dataset.value);}});
-  const pickerOutside=e=>{if(picker.classList.contains('on')&&!picker.contains(e.target))pickerOpen(false);};
-  document.addEventListener('mousedown',pickerOutside,true);
+  pickerMenu.addEventListener('keydown',e=>{const i=pickerOpts.indexOf(uiActiveElement());if(e.key==='Escape'){e.preventDefault();pickerOpen(false);}else if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();pickerOpts[(i+(e.key==='ArrowDown'?1:-1)+pickerOpts.length)%pickerOpts.length].focus();}else if(e.key==='Enter'||e.key===' '){e.preventDefault();if(i>=0)setFormat(pickerOpts[i].dataset.value);}});
+  const pickerOutside=e=>{if(picker.classList.contains('on')&&!e.composedPath().includes(picker))pickerOpen(false);};
+  document.addEventListener('mousedown',pickerOutside,{capture:true,signal});
   const save=el('button'),refresh=el('button');save.innerHTML=ic('download');refresh.innerHTML=ic('refresh-cw');save.title='下载调色板';save.setAttribute('aria-label',save.title);refresh.title='重新扫描';refresh.setAttribute('aria-label',refresh.title);tools.append(save,refresh);
   const status=el('div','cl-status'),list=el('div','cl-list');status.setAttribute('aria-live','polite');panel.append(tools,status,list);
   let rows=null,grouped=false,busy=false,limited=false;
@@ -3023,7 +3330,7 @@ function installColorPanel({root,after,signal,copy,download,open}) {
     const max=Math.max(r,g,b)/255,min=Math.min(r,g,b)/255,d=max-min,l=(max+min)/2;let h=0;if(d){if(max===r/255)h=((g-b)/255/d)%6;else if(max===g/255)h=(b-r)/255/d+2;else h=(r-g)/255/d+4;h=(h*60+360)%360;}const s=d?d/(1-Math.abs(2*l-1)):0;return `hsl(${round(h)} ${round(s*100)}% ${round(l*100)}%${suffix})`;
   }
   function gradients(value){const result=[];const re=/(?:repeating-)?(?:linear|radial|conic)-gradient\(/gi;let m;while((m=re.exec(value))){let depth=1,i=re.lastIndex;for(;i<value.length&&depth;i++){if(value[i]==='(')depth++;if(value[i]===')')depth--;}if(!depth){result.push(value.slice(m.index,i));re.lastIndex=i;}}return result;}
-  async function scan(){if(busy)return;busy=true;refresh.disabled=true;save.disabled=true;say('正在读取页面颜色…');const found=new Map();let count=0;limited=false;
+  async function scan(){if(busy)return;busy=true;refresh.disabled=true;save.disabled=true;loadingState(status,true);say('正在读取页面颜色…');const found=new Map();let count=0;limited=false;
     const add=(record,seen)=>{if(!record)return;const key=record.css;if(seen.has(key))return;seen.add(key);const prior=found.get(key);if(prior)prior.count++;else found.set(key,{...record,count:1});};
     function read(s,node,seen,pseudo=false){if(s.display==='none'||s.visibility!=='visible'||Number(s.opacity)===0)return;add(parse(s.backgroundColor),seen);for(const g of gradients(s.backgroundImage))add({gradient:true,css:g},seen);
       if(pseudo||Array.from(node.childNodes).some(n=>n.nodeType===3&&n.textContent.trim())||/^(INPUT|TEXTAREA|SELECT)$/.test(node.tagName))add(parse(s.color),seen);
@@ -3033,12 +3340,12 @@ function installColorPanel({root,after,signal,copy,download,open}) {
       for(const shadow of [s.boxShadow,s.textShadow])for(const token of (shadow||'').match(/(?:rgba?|hsla?|oklch|oklab|color)\([^)]*\)|#[\da-f]{3,8}\b/gi)||[])add(parse(token),seen);
       if(s.textDecorationLine!=='none')add(parse(s.textDecorationColor),seen);
     }
-    try{const queue=[document.documentElement];for(let i=0;i<queue.length;i++){if(signal.aborted)return;const node=queue[i];if(root.contains(node)||node===root||['SCRIPT','STYLE','NOSCRIPT','TEMPLATE'].includes(node.tagName))continue;if(++count>20000){limited=true;break;}const s=getComputedStyle(node);if(s.display==='none'||s.visibility!=='visible'||Number(s.opacity)===0)continue;
+    try{await yieldUI();let sliceStart=performance.now();const queue=[document.documentElement];for(let i=0;i<queue.length;i++){if(signal.aborted)return;const node=queue[i];if(root.contains(node)||node===root||['SCRIPT','STYLE','NOSCRIPT','TEMPLATE'].includes(node.tagName))continue;if(++count>20000){limited=true;break;}const s=getComputedStyle(node);if(s.display==='none'||s.visibility!=='visible'||Number(s.opacity)===0)continue;
         queue.push(...node.children);if(node.shadowRoot)queue.push(...node.shadowRoot.children);
         if(node.getClientRects().length){const seen=new Set();read(s,node,seen);for(const p of ['::before','::after']){const ps=getComputedStyle(node,p);if(ps.content&&ps.content!=='none'&&ps.content!=='normal')read(ps,node,seen,true);}}
-        if(count%200===0)await new Promise(resolve=>setTimeout(resolve,0));
+        if(performance.now()-sliceStart>=8){await yieldUI();sliceStart=performance.now();}
       }rows=sortRows(Array.from(found.values()));render();
-    }catch(e){say(e.message||'读取失败，请重新扫描',true);}finally{busy=false;refresh.disabled=false;save.disabled=!rows?.length;}
+    }catch(e){say(e.message||'读取失败，请重新扫描',true);}finally{loadingState(status,false);busy=false;refresh.disabled=false;save.disabled=!rows?.length;}
   }
   // 调色板排序：同一色系聚成一段 → 段内明度由浅到深 → 同明度不透明优先 → 再按使用次数。
   // 中性色（slate/gray/zinc/neutral/stone）在视觉上就是一条灰阶，合并成一段，避免灰被拆成五块；
@@ -3050,15 +3357,104 @@ function installColorPanel({root,after,signal,copy,download,open}) {
     return [0,familyRank.get(row.nearest.family)??99,1-lab(row.rgba)[0],1-row.rgba[3]/255,-row.count];
   }
   function sortRows(list){const ranks=new Map(list.map(row=>[row,colorRank(row)]));return list.slice().sort((a,b)=>{const x=ranks.get(a),y=ranks.get(b);for(let i=0;i<x.length;i++){const d=x[i]-y[i];if(d)return d;}return a.css<b.css?-1:a.css>b.css?1:0;});}
-  function card(row){const b=el('button','cl-card');b.type='button';b.title=(row.gradient?row.css:format(row))+' · '+row.count+' 处';b.setAttribute('aria-label','复制 '+b.title);
-    b.dataset.family=row.gradient?'gradient':row.nearest.family;
-    if(!row.gradient){b.dataset.l=lab(row.rgba)[0].toFixed(4);b.dataset.a=(row.rgba[3]/255).toFixed(3);}
-    const paint=el('span','cl-paint');if(row.gradient)paint.style.backgroundImage=row.css;else paint.style.backgroundColor=row.css;b.append(paint);const cap=el('span','cl-caption');cap.append(el('strong','',row.gradient?(row.css.includes('radial-')?'Radial Gradient':row.css.includes('conic-')?'Conic Gradient':'Linear Gradient'):format(row)),el('small','',row.count.toLocaleString()+' 处'));const label=el('span','cl-copy');label.innerHTML=ic('copy',{sm:true})+'<span class="cl-copy-txt">复制</span>';label.setAttribute('aria-hidden','true');b.append(cap,label);const labelDone=ic('check',{sm:true})+'<span class="cl-copy-txt">复制成功</span>';b.addEventListener('click',async()=>{const ok=await copy(format(row));if(ok){flashCopied(label,{html:labelDone,hold:1500});b.classList.add('is-ok');setTimeout(()=>b.classList.remove('is-ok'),1500);}else flashFailed(label);});return b;}
-  function render(){list.replaceChildren();listTab.setAttribute('aria-selected',String(!grouped));groupTab.setAttribute('aria-selected',String(grouped));if(!rows)return;say(`${rows.length} 个颜色 / 渐变 · 使用次数按元素去重${limited?' · 已扫描前 20,000 个元素':''}`);
-    if(!rows.length){list.append(el('p','','未发现可读取的页面颜色，页面加载后可重新扫描。'));return;}
-    if(!grouped)for(const row of rows)list.append(card(row));else{const groups=new Map();for(const row of rows){const key=row.gradient?'GRADIENT':row.nearest.family.toUpperCase();if(!groups.has(key))groups.set(key,[]);groups.get(key).push(row);}for(const key of ['GRADIENT',...Object.keys(palette).map(k=>k.toUpperCase())]){const values=groups.get(key);if(!values)continue;list.append(el('h3','cl-group',key+' ('+values.length+')'));const grid=el('div','cl-grid');for(const row of values)grid.append(card(row));list.append(grid);}}
+  // Keep the complete scan for export. Only mount the next batch as the reader
+  // approaches it. A keyboard user can also request it explicitly.
+  const rendered=[];
+  const more=el('button','cl-more','显示更多颜色');
+  more.type='button';
+  let sections=[], sectionIndex=0, cursor=0;
+  const nextPage=new IntersectionObserver(entries=>{
+    if(entries.some(entry=>entry.isIntersecting)&&more.isConnected) appendPage();
+  },{root:list,rootMargin:'0px 0px 280px'});
+  signal.addEventListener('abort',()=>nextPage.disconnect(),{once:true});
+  more.onclick=()=>appendPage();
+  const copyIcon=ic('copy',{sm:true})+'<span class="cl-copy-txt">复制</span>';
+  const copiedIcon=ic('check',{sm:true})+'<span class="cl-copy-txt">复制成功</span>';
+  function updateLabel(button,caption,row){
+    const value=format(row);
+    button.title=value+' · '+row.count+' 处';
+    button.setAttribute('aria-label','复制 '+button.title);
+    caption.textContent=!row.gradient?value:row.css.includes('radial-')?'Radial Gradient':
+      row.css.includes('conic-')?'Conic Gradient':'Linear Gradient';
   }
-  listTab.onclick=()=>{grouped=false;render();};groupTab.onclick=()=>{grouped=true;render();};refresh.onclick=scan;save.onclick=()=>{if(!rows?.length)return;download(JSON.stringify({url:location.href,format:select.value,colorSpace:'sRGB',limited,colors:rows.map(r=>({value:format(r),css:r.css,type:r.gradient?'gradient':'solid',category:r.gradient?'gradient':r.nearest.family,count:r.count}))},null,2),'page-colors-'+select.value.toLowerCase()+'.json');flashCopied(save,{icon:true,hold:1500});};
+  function card(row){
+    const button=el('button','cl-card');
+    button.type='button';
+    button.dataset.family=row.gradient?'gradient':row.nearest.family;
+    if(!row.gradient){
+      button.dataset.l=lab(row.rgba)[0].toFixed(4);
+      button.dataset.a=(row.rgba[3]/255).toFixed(3);
+    }
+    const paint=el('span','cl-paint');
+    if(row.gradient)paint.style.backgroundImage=row.css;
+    else paint.style.backgroundColor=row.css;
+    const cap=el('span','cl-caption'),caption=el('strong');
+    cap.append(caption,el('small','',row.count.toLocaleString()+' 处'));
+    updateLabel(button,caption,row);
+    rendered.push({button,caption,row});
+    const label=el('span','cl-copy');
+    label.innerHTML=copyIcon;
+    label.setAttribute('aria-hidden','true');
+    button.append(paint,cap,label);
+    button.addEventListener('click',async()=>{
+      if(!await copy(format(row))){flashFailed(label);return;}
+      flashCopied(label,{html:copiedIcon,hold:1500});
+      button.classList.add('is-ok');
+      setTimeout(()=>button.classList.remove('is-ok'),1500);
+    });
+    return button;
+  }
+  function appendPage(){
+    nextPage.disconnect();
+    const focused=more.matches(':focus'), first=rendered.length;
+    let remaining=grouped?60:16;
+    while(remaining>0&&sectionIndex<sections.length){
+      const section=sections[sectionIndex];
+      if(!section.container){
+        section.container=el('div','cl-grid');
+        list.insertBefore(el('h3','cl-group',section.name+' ('+section.values.length+')'),more);
+        list.insertBefore(section.container,more);
+      }
+      const batch=document.createDocumentFragment();
+      while(remaining>0&&cursor<section.values.length){
+        batch.append(card(section.values[cursor++]));
+        remaining--;
+      }
+      section.container.insertBefore(batch,grouped?null:more);
+      if(cursor===section.values.length){sectionIndex++;cursor=0;}
+    }
+    if(focused)rendered[first]?.button.focus();
+    if(sectionIndex<sections.length)nextPage.observe(more);
+    else more.remove();
+  }
+  function render(){
+    nextPage.disconnect();
+    rendered.length=0;
+    list.replaceChildren();
+    list.scrollTop=0;
+    listTab.setAttribute('aria-selected',String(!grouped));
+    groupTab.setAttribute('aria-selected',String(grouped));
+    if(!rows)return;
+    say(`${rows.length} 个颜色 / 渐变 · 使用次数按元素去重${limited?' · 已扫描前 20,000 个元素':''}`);
+    if(!rows.length){list.append(el('p','','未发现可读取的页面颜色，页面加载后可重新扫描。'));return;}
+    sections=[{container:list,values:rows}];
+    if(grouped){
+      const groups=new Map();
+      for(const row of rows){
+        const key=row.gradient?'GRADIENT':row.nearest.family.toUpperCase();
+        if(!groups.has(key))groups.set(key,[]);
+        groups.get(key).push(row);
+      }
+      sections=['GRADIENT',...Object.keys(palette).map(k=>k.toUpperCase())]
+        .filter(name=>groups.has(name)).map(name=>({name,values:groups.get(name)}));
+    }
+    sectionIndex=cursor=0;
+    list.append(more);
+    appendPage();
+  }
+  listTab.onclick=()=>{if(grouped){grouped=false;render();}};
+  groupTab.onclick=()=>{if(!grouped){grouped=true;render();}};
+  refresh.onclick=scan;save.onclick=()=>{if(!rows?.length)return;download(JSON.stringify({url:location.href,format:select.value,colorSpace:'sRGB',limited,colors:rows.map(r=>({value:format(r),css:r.css,type:r.gradient?'gradient':'solid',category:r.gradient?'gradient':r.nearest.family,count:r.count}))},null,2),'page-colors-'+select.value.toLowerCase()+'.json');flashCopied(save,{icon:true,hold:1500});};
   for(const type of ['keydown','keyup','keypress'])panel.addEventListener(type,e=>e.stopPropagation());
   button.onclick=()=>{if(open()&&rows===null)scan();};render();return button;
 }
@@ -3155,7 +3551,7 @@ function installColorPanel({root,after,signal,copy,download,open}) {
     @media (prefers-reduced-motion:reduce){#${ROOT_ID} .cl-picker.on .cl-picker-menu{animation:none}}
     #${ROOT_ID} .cl-status{font-size:12px;line-height:18px;color:var(--muted-fg);margin:0;padding:8px 12px 0}
     #${ROOT_ID} .cl-card{border-radius:8px;border-color:var(--border);margin-bottom:6px;background-clip:padding-box}
-    #${ROOT_ID} .cl-card:hover{border-color:var(--border-2);box-shadow:var(--shadow-sm)}
+    #${ROOT_ID} .cl-card:hover{border-color:var(--border-2)}
     #${ROOT_ID} .cl-card:focus-visible{outline:none;box-shadow:var(--ring)}
     #${ROOT_ID} .cl-caption strong{font-size:13px;line-height:18px}
     #${ROOT_ID} .cl-caption small{font-size:11px;line-height:16px;color:var(--fg-2)}
@@ -3169,7 +3565,9 @@ function installColorPanel({root,after,signal,copy,download,open}) {
     #${ROOT_ID} .cl-card:hover .cl-copy.is-bad{border-color:#f3d3cb;color:#d13415}
     @media (hover:none){#${ROOT_ID} .cl-copy{opacity:1;transform:translateY(-50%) scale(1);pointer-events:auto}}
     #${ROOT_ID} .cl-list{padding:10px 12px 12px}
-    #${ROOT_ID} .cl-group{margin:14px 0 8px;font-size:11px;line-height:16px;letter-spacing:.04em;font-weight:600;color:var(--muted-fg)}
+    #${ROOT_ID} .cl-more{width:100%;min-height:32px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--bg);font:500 12px/18px var(--font);color:var(--fg-2);cursor:pointer}
+    #${ROOT_ID} .cl-more:hover{background:var(--muted)}
+    #${ROOT_ID} .cl-group{margin:14px 0 8px;font-size:12px;line-height:16px;letter-spacing:.04em;font-weight:600;color:var(--muted-fg)}
     #${ROOT_ID} .ft-tip{padding:10px 12px;border-radius:8px;background:#202020;border:1px solid #262626;font:12px/18px var(--font)}
     #${ROOT_ID} .ft-tip b{font-size:12px;line-height:18px;margin-bottom:6px}
     #${ROOT_ID} .ft-hl{border-width:1px;border-radius:3px;background:rgba(37,99,235,.06)}
@@ -3247,7 +3645,7 @@ function installColorPanel({root,after,signal,copy,download,open}) {
     #${ROOT_ID} .cl-status.is-err{color:var(--danger)}
     @media (prefers-reduced-motion:reduce){#${ROOT_ID} .w2f-tick{animation-duration:1ms;animation-delay:0s}#${ROOT_ID} .cl-copy.is-ok,#${ROOT_ID} .cl-copy.is-ok svg,#${ROOT_ID} .cl-copy.is-ok path{animation:none}}
   `;
-  document.documentElement.append(designPass);
+  toolbarUI.append(designPass);
 
   // ---------- Interfere DS theme pass ----------
   // One place for the type rhythm, hairline chrome, radius and elevation so the
@@ -3270,7 +3668,6 @@ function installColorPanel({root,after,signal,copy,download,open}) {
     #${ROOT_ID}{border-color:var(--border);background:var(--bg)}
     /* shell: gray canvas + white cards — the DS page/card relationship */
     #${ROOT_ID} .bar{height:48px!important;padding:0 10px 0 14px!important;background:var(--bg-subtle)!important;border-bottom:1px solid var(--border)!important;gap:8px!important}
-    #${ROOT_ID} .title-logo{width:26px;height:26px;flex:0 0 26px;padding:3px;background:var(--bg);border:1px solid var(--border);border-radius:8px;box-shadow:var(--shadow-sm);object-fit:contain;box-sizing:border-box}
     #${ROOT_ID} .bar .title{font-size:13px;font-weight:600}
     #${ROOT_ID} .body{background:var(--bg-subtle);padding:12px!important;gap:10px!important}
     #${ROOT_ID} .body>.target-field,#${ROOT_ID} .body>.width-settings,#${ROOT_ID} .body>.capture-options{background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:14px!important;gap:12px!important}
@@ -3284,7 +3681,7 @@ function installColorPanel({root,after,signal,copy,download,open}) {
     #${ROOT_ID} .tabs button[aria-selected=true],#${ROOT_ID} .dm-tab[aria-selected=true],
     #${ROOT_ID} .cl-tools [role=tablist] button[aria-selected=true],#${ROOT_ID} .ie-mode [aria-pressed=true],
     #${ROOT_ID} .width-presets button[aria-pressed=true]{box-shadow:0 0 0 1px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.06)}
-    #${ROOT_ID} .tabs,#${ROOT_ID} .dm-tabs,#${ROOT_ID} .cl-tools [role=tablist],#${ROOT_ID} .ie-mode>div,#${ROOT_ID} .width-presets{background:var(--muted)}
+    #${ROOT_ID} .tabs,#${ROOT_ID} .dm-tabs,#${ROOT_ID} .cl-tools [role=tablist],#${ROOT_ID} .ie-mode>[role=group],#${ROOT_ID} .width-presets{background:var(--muted)}
     #${ROOT_ID} .tabs button,#${ROOT_ID} .dm-tab,#${ROOT_ID} .cl-tools [role=tablist] button,#${ROOT_ID} .ie-mode [data-ie-mode]{color:var(--muted-fg)}
     #${ROOT_ID} .tabs button[aria-selected=true],#${ROOT_ID} .dm-tab[aria-selected=true],
     #${ROOT_ID} .cl-tools [role=tablist] button[aria-selected=true],#${ROOT_ID} .ie-mode [aria-pressed=true],
@@ -3312,7 +3709,28 @@ function installColorPanel({root,after,signal,copy,download,open}) {
     #${ROOT_ID} .ip-css,#${ROOT_ID} .dm-text,#${ROOT_ID} .dm-body,#${ROOT_ID} .ov-icons,#${ROOT_ID} .ov-spprev{background:var(--bg-subtle)}
     #${ROOT_ID} .dm-body,#${ROOT_ID} .ov-icons,#${ROOT_ID} .ov-spprev,#${ROOT_ID} .ov-curve{border-radius:8px}
     #${ROOT_ID} .ip-css,#${ROOT_ID} .dm-body,#${ROOT_ID} .ov-tile,#${ROOT_ID} .ov-curve,#${ROOT_ID} .ov-icons{border-color:var(--border)}
-    #${ROOT_ID} #figmaStatus{border-radius:8px;background:var(--bg-subtle);border:1px solid var(--border)}
+    #${ROOT_ID} #figmaStatus{grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;order:1;border:0;padding:6px 8px 6px 10px;border-radius:12px;color:#363c4b;background:#f0f2f6;font-weight:500}
+    #${ROOT_ID}[data-capturing] .feature-nav button:disabled{opacity:.72}
+    #${ROOT_ID} #figmaStatus.working:not(.hidden){display:flex;padding:0 2px 8px;background:transparent;min-height:36px;position:relative}
+    #${ROOT_ID} #figmaStatus.working::after{content:"";position:absolute;inset:auto 2px 0;height:3px;border-radius:3px;background:linear-gradient(90deg,#e1e5ef 34%,#537fc9 50%,#e1e5ef 66%) 100% 0/300% 100%;animation:w2f-progress 1.4s ease-in-out infinite}
+    @keyframes w2f-progress{to{background-position:0 0}}
+    #${ROOT_ID} #figmaStatus .capture-cancel{border:1px solid #dfe1e8;border-radius:16px}
+    #${ROOT_ID} .capture-cancel:focus-visible{outline:2px solid #2863d4;outline-offset:2px}
+    @media(prefers-reduced-motion:reduce){
+      #${ROOT_ID} #figmaStatus.working::after,#${ROOT_ID} .session-icon{animation:none!important}
+    }
+    #${ROOT_ID} #figmaStatus.working > span:first-child{flex:1}
+    #${ROOT_ID} #figmaStatus.success{color:#125438;background:#e9f6ef}
+    #${ROOT_ID} #figmaStatus.warning{color:#794100;background:#fff1d8}
+    #${ROOT_ID} #figmaStatus.warning > span,#${ROOT_ID}[data-state=warning] .session-text{white-space:pre-line;text-wrap:pretty}
+    #${ROOT_ID} #figmaStatus.error{color:#982719;background:#ffefee}
+    #${ROOT_ID} #figmaStatus .status-action{grid-row:1;color:#164ca0;height:28px;font-weight:600}
+    #${ROOT_ID} .capture-elapsed:empty{display:none}
+    #${ROOT_ID} #figmaStatus:not(.working) > span{min-width:0;text-wrap:pretty}
+    #${ROOT_ID} .capture-elapsed{font-variant-numeric:tabular-nums;font-size:12px;color:#525969;white-space:nowrap}
+    #${ROOT_ID} .capture-cancel{flex:none;min-height:28px;padding:0 12px;color:#242936;font:500 12px var(--font);cursor:pointer}
+    #${ROOT_ID} .capture-cancel:disabled{cursor:wait}
+    #${ROOT_ID} #figmaStatus [hidden]{display:none!important}
     /* elevation: border-led, no heavy drop shadows */
     #${ROOT_ID} .settings-panel{box-shadow:0 0 0 1px rgba(0,0,0,.04),0 18px 44px -18px rgba(0,0,0,.28)}
     #${ROOT_ID} .select-content,#${ROOT_ID} .cl-picker .cl-picker-menu{box-shadow:0 0 0 1px rgba(0,0,0,.05),0 12px 28px -12px rgba(0,0,0,.24)}
@@ -3320,30 +3738,21 @@ function installColorPanel({root,after,signal,copy,download,open}) {
     #${ROOT_ID} .toast{box-shadow:0 0 0 1px rgba(0,0,0,.04),0 10px 26px -12px rgba(0,0,0,.26)}
     /* dark surfaces keep light-on-dark grays so the hint stays legible */
     #${ROOT_ID} .ft-hint-txt,#${ROOT_ID} .ft-hint-txt span,#${ROOT_ID} .ft-hint-bubble i{color:#a1a1aa}
+    ${loadingStyles}
+    #${ROOT_ID} .dm-body.dm-busy .dm-state{display:flex;align-items:center;justify-content:center}
     /* motion: short, ease-out, honours reduced motion */
     #${ROOT_ID} button,#${ROOT_ID} .card,#${ROOT_ID} .tabs button{transition-duration:.12s}
     /* ---------- motion system: entrance choreography + pointer response ---------- */
     @keyframes w2f-row{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
     @keyframes w2f-pop{from{opacity:.45;transform:scale(.92)}to{opacity:1;transform:none}}
-    @keyframes w2f-fade{from{opacity:0}to{opacity:1}}
-    /* panels replay on every view switch: display:none -> flex restarts the animation.
-       Container entrances animate opacity only — see the note above about fixed menus. */
-    #${ROOT_ID} .body,#${ROOT_ID} .settings-panel,#${ROOT_ID} .overview-panel,
-    #${ROOT_ID} .design-panel,#${ROOT_ID} .font-panel,#${ROOT_ID} .cl-panel,
-    #${ROOT_ID} .inspector-panel{animation:w2f-fade .26s ease-out backwards}
-    #${ROOT_ID} .body>*{animation:w2f-fade .3s ease-out backwards}
-    #${ROOT_ID} .body>*:nth-child(2){animation-delay:.05s}
-    #${ROOT_ID} .body>*:nth-child(3){animation-delay:.1s}
-    #${ROOT_ID} .body>*:nth-child(4){animation-delay:.15s}
-    #${ROOT_ID} .body>*:nth-child(n+5){animation-delay:.2s}
-    #${ROOT_ID} .inspector-panel .ip-title,#${ROOT_ID} .inspector-panel .ip-section{animation:w2f-row .3s cubic-bezier(.16,1,.3,1) backwards}
-    #${ROOT_ID} #figmaStatus:not(.hidden){animation:w2f-row .28s cubic-bezier(.16,1,.3,1) backwards}
-    /* cards: hairline + soft shadow on hover. Deliberately NO transform here —
+    /* Keep text legible on tab switches. Animate only transient feedback. */
+    #${ROOT_ID} #figmaStatus:not(.hidden,.working){animation:w2f-row .14s ease-out backwards}
+    /* Change only the border on card hover. Keep the controls in place.
        .select-content is position:fixed with viewport coords, and a transformed
        ancestor would turn it into that ancestor's containing block and throw the
        menu far outside the panel. */
-    #${ROOT_ID} .body>.target-field,#${ROOT_ID} .body>.width-settings,#${ROOT_ID} .body>.capture-options{transition:border-color .18s ease,box-shadow .2s ease!important}
-    #${ROOT_ID} .body>.target-field:hover,#${ROOT_ID} .body>.width-settings:hover,#${ROOT_ID} .body>.capture-options:hover{border-color:var(--border-2)!important;box-shadow:0 1px 2px rgba(0,0,0,.04),0 12px 28px -20px rgba(0,0,0,.42)}
+    #${ROOT_ID} .body>.target-field,#${ROOT_ID} .body>.width-settings,#${ROOT_ID} .body>.capture-options{transition:border-color .18s ease!important}
+    #${ROOT_ID} .body>.target-field:hover,#${ROOT_ID} .body>.width-settings:hover,#${ROOT_ID} .body>.capture-options:hover{border-color:var(--border-2)!important}
     /* primary action: tactile — hairline top highlight + soft lift on hover, quiet press.
        No sweeping light bar: it read as a cheap flash against the near-black surface. */
     #${ROOT_ID} #figmaCaptureBtn:hover{box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 6px 16px -10px rgba(0,0,0,.55)}
@@ -3376,7 +3785,7 @@ function installColorPanel({root,after,signal,copy,download,open}) {
       #${ROOT_ID} #figmaCaptureBtn:hover .action-icon,#${ROOT_ID} .element-action:hover .action-icon{transform:none!important}
     }
   `;
-  document.documentElement.append(dsPass);
+  toolbarUI.append(dsPass);
 
   // ---------- Frosted glass pass ----------
   // The blur lives on #root::before, never on #root itself. backdrop-filter creates a
@@ -3418,13 +3827,12 @@ function installColorPanel({root,after,signal,copy,download,open}) {
     #${ROOT_ID}>.bar{border-bottom-color:rgba(16,16,16,.07)!important}
     /* The DS cards already paint with var(--bg) / var(--bg-subtle), which are translucent now,
        so they need no override — only the three blocks that still hardcode #f9f9f9 do. Nothing
-       here may carry !important: the hover shadow lives on a more specific :hover rule and would
+       here may carry !important: more specific rules still control interactive states and would
        be swallowed, killing the card feedback. */
     #${ROOT_ID} .ov-icons,#${ROOT_ID} .ov-sizebox,#${ROOT_ID} .ov-spprev{background:var(--glass-fill-soft)}
     /* layers that live outside the shell have to frost themselves */
     #${ROOT_ID} .select-content,#${ROOT_ID} .cl-picker-menu,#${ROOT_ID} .refresh-tooltip,
-    #${ROOT_ID} .settings-tooltip,#${ROOT_ID} .setting-help-tooltip,#${ROOT_ID} .ie-hover-tip,
-    #${ROOT_ID} #figmaStatus{
+    #${ROOT_ID} .settings-tooltip,#${ROOT_ID} .setting-help-tooltip,#${ROOT_ID} .ie-hover-tip{
       background:var(--glass-fill-float)!important;
       border-color:var(--glass-stroke-float)!important;
       -webkit-backdrop-filter:blur(var(--glass-blur-float)) saturate(var(--glass-sat-float));backdrop-filter:blur(var(--glass-blur-float)) saturate(var(--glass-sat-float));
@@ -3453,14 +3861,21 @@ function installColorPanel({root,after,signal,copy,download,open}) {
       #${ROOT_ID}>.bar,#${ROOT_ID}>.body{background:#fff!important}
     }
   `;
-  document.documentElement.append(glassPass);
+  toolbarUI.append(glassPass);
+  if (!inspectorAgent && window.__w2fCaptureGlass?.GlassLayer && window.__w2fMountGlassControls) {
+    try {
+      glassControls = window.__w2fMountGlassControls(root, assetBrowser.host, lifecycle.signal, captureIcons);
+    } catch (error) {
+      console.warn("Liquid Glass controls unavailable:", error);
+    }
+  }
 
   function installToolbarDocking(root,nav,assetBrowser,signal){
-    let corner='tr',drag=null,free=null,snapFrame=0;
+    let corner='tr',drag=null,free=null,snapFrame=0,dragFrame=0;
     const asset=assetBrowser.host;
     const css=document.createElement('style');css.textContent=`#${ROOT_ID} .bar{cursor:grab;touch-action:none}#${ROOT_ID}[data-dragging] .bar{cursor:grabbing}#${ROOT_ID} .feature-nav{max-height:calc(100vh - 24px);overflow-y:auto;overflow-x:hidden;scrollbar-width:none;padding:2px}#${ROOT_ID} .feature-nav button{flex-shrink:0}#${ROOT_ID}[data-dragging]{user-select:none}`;root.append(css);
     css.textContent+=`#${ROOT_ID} .body{min-width:0;grid-template-columns:minmax(0,1fr)}#${ROOT_ID} .body>*,#${ROOT_ID} .scope-header,#${ROOT_ID} .scope-tools{min-width:0}#${ROOT_ID} .refresh-tooltip{display:none}#${ROOT_ID} .refresh-wrap:hover .refresh-tooltip,#${ROOT_ID} .refresh-wrap:focus-within .refresh-tooltip{display:block;position:absolute;left:auto;right:0;max-width:240px}#${ROOT_ID} .ip-scroll{overflow-x:hidden;overflow-anchor:none}#${ROOT_ID} .ip-status:empty{display:none}#${ROOT_ID} .ip-measure-info{display:none}#${ROOT_ID} .ip-measure-info[data-measured]{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:6px 16px!important}#${ROOT_ID} .ip-tools{padding-bottom:4px}#${ROOT_ID} .ie-mode{padding-top:4px}`;
-    css.textContent+=`#${ROOT_ID}:is([data-view=assets],[data-view=inspect],[data-view=design],[data-view=fonts],[data-view=colors],[data-view=overview]):not(.compact){height:min(560px,calc(100vh - 32px))!important;display:flex;flex-direction:column}#${ROOT_ID}:is([data-view=inspect],[data-view=design],[data-view=fonts],[data-view=colors],[data-view=overview])>.bar{flex-shrink:0}#${ROOT_ID}:is([data-view=design],[data-view=fonts],[data-view=colors],[data-view=overview])>:is(.design-panel,.font-panel,.cl-panel,.overview-panel){height:auto!important;min-height:0;flex:1}#${ROOT_ID} .ip-measure-info{display:none!important}#${ROOT_ID} .ie-mode{padding:0 16px 12px!important}#${ROOT_ID} .ie-mode>div{flex:1;min-width:0;gap:2px;padding:2px;border:0;border-radius:8px;background:var(--muted)}#${ROOT_ID} .ie-mode [data-ie-mode]{flex:1;min-width:0;height:26px;padding:0 8px;border-radius:6px;font:500 12px/18px var(--font);color:var(--muted-fg)}#${ROOT_ID} .ie-mode [aria-pressed=true]{background:var(--bg);color:var(--fg);box-shadow:var(--shadow-sm)}`;
+    css.textContent+=`#${ROOT_ID}:is([data-view=assets],[data-view=inspect],[data-view=design],[data-view=fonts],[data-view=colors],[data-view=overview]):not(.compact){height:min(560px,calc(100vh - 32px))!important;display:flex;flex-direction:column}#${ROOT_ID}:is([data-view=inspect],[data-view=design],[data-view=fonts],[data-view=colors],[data-view=overview])>.bar{flex-shrink:0}#${ROOT_ID}:is([data-view=design],[data-view=fonts],[data-view=colors],[data-view=overview])>:is(.design-panel,.font-panel,.cl-panel,.overview-panel){height:auto!important;min-height:0;flex:1}#${ROOT_ID} .ip-measure-info{display:none!important}#${ROOT_ID} .ie-mode{padding:0 16px 12px!important}#${ROOT_ID} .ie-mode>[role=group]{flex:1;min-width:0;gap:2px;padding:2px;border:0;border-radius:8px;background:var(--muted)}#${ROOT_ID} .ie-mode [data-ie-mode]{flex:1;min-width:0;height:26px;padding:0 8px;border-radius:6px;font:500 12px/18px var(--font);color:var(--muted-fg)}#${ROOT_ID} .ie-mode [aria-pressed=true]{background:var(--bg);color:var(--fg);box-shadow:var(--shadow-sm)}`;
     asset.style.height='min(560px,calc(100vh - 32px))';
     const assetHeader=asset.shadowRoot.querySelector('header');assetHeader.style.cursor='grab';assetHeader.style.touchAction='none';
     root.querySelector('.bar').title='拖动标题栏移动插件，松手吸附到四角或边缘中点';assetHeader.title='拖动标题栏移动插件，松手吸附到四角或边缘中点';
@@ -3494,12 +3909,21 @@ function installColorPanel({root,after,signal,copy,download,open}) {
       const nh=Math.min(nav.scrollHeight,innerHeight-24);nav.style.top=Math.max(12,Math.min(y,innerHeight-nh-12))+'px';
       root.dataset.dock=corner;
     }
+    function cancelDragFrame(){
+      cancelAnimationFrame(dragFrame);
+      dragFrame=0;
+    }
+    signal.addEventListener('abort',cancelDragFrame,{once:true});
     function down(e){if(e.button!==0||captureBusy||root.classList.contains('compact')||e.composedPath().some(n=>n instanceof Element&&n.matches('button,input,a,select,textarea')))return;stopSnap();const r=(root.dataset.view==='assets'?asset:root).getBoundingClientRect();free={x:r.left,y:r.top};drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:r.left,top:r.top,moved:false,corner};e.preventDefault();e.stopPropagation();}
     root.querySelector('.bar').addEventListener('pointerdown',down,{signal});assetHeader.addEventListener('pointerdown',down,{signal});
-    document.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;if(!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<4)return;drag.moved=true;root.setAttribute('data-dragging','');free={x:drag.left+e.clientX-drag.x,y:drag.top+e.clientY-drag.y};e.preventDefault();e.stopImmediatePropagation();layout();},{capture:true,signal});
-    function finish(e,cancel){if(!drag||e.pointerId!==drag.id)return;if(drag.moved&&!cancel){const r=(root.dataset.view==='assets'?asset:root).getBoundingClientRect();corner=['tl','tc','tr','ml','mr','bl','bc','br'].reduce((best,key)=>{const point=dockPoint(key,r.width,r.height),distance=(point.x-r.left)**2+(point.y-r.top)**2;return distance<best.distance?{key,distance}:best;},{key:corner,distance:Infinity}).key;}const animate=drag.moved&&!cancel;drag=null;root.removeAttribute('data-dragging');if(animate)settle();else{free=null;layout();}}
+    document.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;if(!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<4)return;drag.moved=true;root.setAttribute('data-dragging','');free={x:drag.left+e.clientX-drag.x,y:drag.top+e.clientY-drag.y};e.preventDefault();e.stopImmediatePropagation();
+      if(!dragFrame)dragFrame=requestAnimationFrame(()=>{dragFrame=0;layout();});
+    },{capture:true,signal});
+    function finish(e,cancel){if(!drag||e.pointerId!==drag.id)return;
+      if(dragFrame){cancelDragFrame();layout();}
+      if(drag.moved&&!cancel){const r=(root.dataset.view==='assets'?asset:root).getBoundingClientRect();corner=['tl','tc','tr','ml','mr','bl','bc','br'].reduce((best,key)=>{const point=dockPoint(key,r.width,r.height),distance=(point.x-r.left)**2+(point.y-r.top)**2;return distance<best.distance?{key,distance}:best;},{key:corner,distance:Infinity}).key;}const animate=drag.moved&&!cancel;drag=null;root.removeAttribute('data-dragging');if(animate)settle();else{free=null;layout();}}
     document.addEventListener('pointerup',e=>finish(e,false),{capture:true,signal});document.addEventListener('pointercancel',e=>finish(e,true),{capture:true,signal});
-    window.addEventListener('blur',()=>{stopSnap();drag=null;free=null;root.removeAttribute('data-dragging');layout();},{signal});
+    window.addEventListener('blur',()=>{stopSnap();cancelDragFrame();drag=null;free=null;root.removeAttribute('data-dragging');layout();},{signal});
     window.addEventListener('resize',layout,{signal});
     const observer=new ResizeObserver(layout);observer.observe(root);observer.observe(asset);observer.observe(document.documentElement);signal.addEventListener('abort',()=>observer.disconnect(),{once:true});return {layout};
   }
@@ -3632,7 +4056,7 @@ function installColorPanel({root,after,signal,copy,download,open}) {
       if(!mirror.isConnected){mirror=root.querySelector('.inspector-panel:not([data-w2f-local-inspector])');bind(mirror);}
       mirror.hidden=false;localPanel.style.setProperty('display','none','important');
       if(data.palette){
-        if(!palette){palette=document.createElement('div');palette.setAttribute('data-w2f-color-picker','remote');palette.setAttribute('data-figma-capture-ignore','1');root.append(palette);palette.attachShadow({mode:'open'});bind(palette.shadowRoot);installPaletteDragging(palette,signal);}
+        if(!palette){palette=document.createElement('div');palette.setAttribute('data-w2f-color-picker','remote');palette.setAttribute('data-figma-capture-ignore','1');root.append(palette);palette.attachShadow({mode:'open'});glassControls?.addShadow(palette.shadowRoot);bind(palette.shadowRoot);installPaletteDragging(palette,signal);}
         const p=document.createElement('template');p.innerHTML=data.palette;
         const children=[...p.content.children];children.forEach((child,i)=>{if(palette.shadowRoot.children[i])patch(palette.shadowRoot.children[i],child);else palette.shadowRoot.append(child.cloneNode(true));});
         while(palette.shadowRoot.children.length>children.length)palette.shadowRoot.lastElementChild.remove();
@@ -3773,7 +4197,7 @@ function installColorPanel({root,after,signal,copy,download,open}) {
     document.addEventListener('mousemove',e=>{if(editor?.bypass(e)||!active)return;if(own(e.target)){overlay?.remove();overlay=null;return;}hovered=target(e);cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{if(active)paint(hovered);});},{capture:true,signal});
     document.addEventListener('pointerdown',e=>{if(editor?.bypass(e))return;if(root.dataset.view==='inspect'&&!own(e.target)&&(active||editor?.picking()||(selected&&overlay&&!measuring())||(selected&&selected.contains(target(e))))){e.preventDefault();e.stopImmediatePropagation();}},{capture:true,signal});
     document.addEventListener('click',e=>{if(editor?.bypass(e))return;if(root.dataset.view!=='inspect'||own(e.target))return;const el=target(e);if(!el)return;const same=selected&&selected.contains(el);if(!active&&!(selected&&overlay)&&!editor?.picking())return;editor?.beforeSelect();e.preventDefault();e.stopImmediatePropagation();if(same){stop();selected=null;editor?.selectionChanged();resetMeasure();detail.replaceChildren();detail.hidden=true;empty.hidden=false;start();status.textContent='已取消选中，点击其他元素继续。';return;}resetMeasure();stop();render(el);paint(el);},{capture:true,signal});
-    document.addEventListener('keydown',e=>{if(root.dataset.inspectorRemote&&root.contains(e.target))return;if(editor?.key(e))return;if(active&&e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();stop();status.textContent='已取消选择，页面可正常操作。';}},{capture:true,signal});
+    document.addEventListener('keydown',e=>{if(root.dataset.inspectorRemote&&e.composedPath().includes(root))return;if(editor?.key(e))return;if(active&&e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();stop();status.textContent='已取消选择，页面可正常操作。';}},{capture:true,signal});
     const refresh=()=>{if(root.dataset.view==='inspect'){if(active&&hovered)paint(hovered);else if(selected&&overlay)paint(selected);}};window.addEventListener('scroll',refresh,{capture:true,passive:true,signal});window.addEventListener('resize',refresh,{signal});
     function sync(){const on=root.dataset.view==='inspect';panel.hidden=!on;editor?.sync();if(!on&&(active||overlay))stop();if(on&&selected&&!selected.isConnected){stop();render(null);}}
     let measureTarget=null;
@@ -3793,7 +4217,7 @@ function installColorPanel({root,after,signal,copy,download,open}) {
     const updateMeasure=()=>{if(measuring()&&measureTarget)measure(measureTarget);};window.addEventListener('scroll',updateMeasure,{capture:true,passive:true,signal});window.addEventListener('resize',updateMeasure,{signal});
     const measureObserver=new MutationObserver(()=>{if(root.dataset.view!=='inspect')resetMeasure();});measureObserver.observe(root,{attributes:true,attributeFilter:['data-view']});signal.addEventListener('abort',()=>{resetMeasure();measureObserver.disconnect();},{once:true});
 
-    document.addEventListener('keydown',e=>{if(root.dataset.inspectorRemote&&root.contains(e.target))return;if(editor?.key(e))return;if(root.dataset.view==='inspect'&&selected&&e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();stop();selected=null;resetMeasure();detail.replaceChildren();detail.hidden=true;empty.hidden=false;status.textContent='已退出检查，页面可正常操作。';}},{capture:true,signal});
+    document.addEventListener('keydown',e=>{if(root.dataset.inspectorRemote&&e.composedPath().includes(root))return;if(editor?.key(e))return;if(root.dataset.view==='inspect'&&selected&&e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();stop();selected=null;resetMeasure();detail.replaceChildren();detail.hidden=true;empty.hidden=false;status.textContent='已退出检查，页面可正常操作。';}},{capture:true,signal});
     editor=installInspectorEditor({root,panel,signal,copy,ic,getSelected:()=>selected,select:el=>{stop();render(el);paint(el);},clear:()=>{stop();selected=null;resetMeasure();detail.replaceChildren();detail.hidden=true;empty.hidden=false;},stop,paint,start,setStatus:t=>status.textContent=t});
     signal.addEventListener('abort',stop,{once:true});    return {button,panel,sync,
       configure(state){
@@ -3858,7 +4282,7 @@ function installColorPanel({root,after,signal,copy,download,open}) {
     footer.append(footerPrimary,footerEdit);panel.append(footer);
 
     const style=document.createElement('style');style.textContent=`
-      #${ROOT_ID} .ie-footer{flex:none;padding:10px 16px;border-radius:0 0 12px 12px;background:var(--bg);border-top:1px solid var(--border);box-shadow:0 -4px 12px -8px #00000020}
+      #${ROOT_ID} .ie-footer{flex:none;padding:10px 16px;border-top:1px solid var(--border)}
       #${ROOT_ID} .ie-footer-primary{display:flex;gap:8px;margin-bottom:0}
       #${ROOT_ID} .ie-footer-primary button{flex:1}
       #${ROOT_ID} .ie-footer-edit{margin-top:8px}
@@ -3867,7 +4291,7 @@ function installColorPanel({root,after,signal,copy,download,open}) {
       #${ROOT_ID} .ie-footer .ie-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
       #${ROOT_ID} .ie-footer [data-ie-action=restore-all].is-confirm{color:#e54d2e;border-color:#e54d2e}
       #${ROOT_ID} .ie-mode{padding:0 16px 10px;display:flex;align-items:center;justify-content:space-between;gap:8px}
-      #${ROOT_ID} .ie-mode>div{display:flex;padding:3px;background:var(--muted);border:1px solid var(--border);border-radius:8px}
+      #${ROOT_ID} .ie-mode>[role=group]{display:flex;padding:3px;background:var(--muted);border:1px solid var(--border);border-radius:8px}
       #${ROOT_ID} .ie-mode [data-ie-mode]{border:0;background:transparent;min-width:70px;padding:4px 10px;color:var(--muted-fg)}
       #${ROOT_ID} .ie-mode [aria-pressed=true]{background:var(--bg);color:var(--fg);box-shadow:0 1px 3px #00000012}
       #${ROOT_ID} .ie-mode small{font-size:9px;color:#0090ff;margin-left:3px}
@@ -4018,7 +4442,7 @@ function installColorPanel({root,after,signal,copy,download,open}) {
         '<section class=ie-section><h3>布局 <span>Layout</span></h3><div class=ie-caption>尺寸</div><div class=ie-grid>'+field('width','宽 W','size','W')+field('height','高 H','size','H')+'</div>'+spacingGroup('padding',cs)+spacingGroup('margin',cs)+(moveError?'<p class=ie-hint>'+esc(moveError)+'</p>':'')+'</section>'+
         '<section class=ie-section><h3>外观 <span>Appearance</span></h3><div class=ie-grid><div><div class=ie-caption>不透明度</div>'+field('opacity','不透明度','opacity','blend')+'</div><div><div class=ie-caption>圆角</div>'+field('border-radius','圆角','positive','radius')+'</div></div></section>'+
         '<section class=ie-section><h3>填充 <span>Fill</span></h3>'+colorRow('background-color','背景颜色')+'</section>'+
-        '<section class="ie-section ie-typography"><h3>文本 <span>Typography</span>'+(nodes.length?'<button type=button data-ie-action=inline title="在网页原位置编辑文字">原位编辑</button>':'')+'</h3><div class=ie-grid>'+field('font-size','字号','positive','type')+field('font-weight','字重','weight','bold')+field('line-height','行高','line','arrow-up-down')+field('letter-spacing','字间距','length','arrow-left-right')+'</div><div class=ie-caption>文字颜色</div>'+colorRow('color','文字颜色')+(nodes.length?(nodes.length>1?'<select class=ie-text-nodes aria-label="选择文案片段">'+nodes.map((n,i)=>'<option value='+i+'>片段 '+(i+1)+' · '+esc(n.data.trim().slice(0,30))+'</option>').join('')+'</select>':'')+'<label class=ie-field><textarea data-ie-field=text aria-label="编辑文案" spellcheck=false></textarea></label><p class=ie-hint>双击网页文字原位编辑；Ctrl/⌘+Enter 完成，Esc 取消。</p>':'<p class=ie-hint>请双击网页文字或进入文字子级。表单与富文本暂不接管。</p>')+'</section>';
+        '<section class="ie-section ie-typography"><h3>文本 <span>Typography</span>'+(nodes.length?'<button type=button data-ie-action=inline title="在网页原位置编辑文字">原位编辑</button>':'')+'</h3><div class=ie-grid>'+field('font-size','字号','positive','type')+field('font-weight','字重','weight','bold')+field('line-height','行高','line','arrow-up-down')+field('letter-spacing','字间距','length','arrow-left-right')+'</div><div class=ie-caption>文字颜色</div>'+colorRow('color','文字颜色')+(nodes.length?(nodes.length>1?'<select class=ie-text-nodes aria-label="选择文案片段">'+nodes.map((n,i)=>'<option value='+i+'>片段 '+(i+1)+' · '+esc(n.data.trim().slice(0,30))+'</option>').join('')+'</select>':'')+'<label class=ie-field><textarea data-ie-field=text aria-label="编辑文案" spellcheck=false></textarea></label><p class=ie-hint>双击文字编辑，Ctrl/⌘+Enter 完成，Esc 取消</p>':'<p class=ie-hint>请双击网页文字或进入文字子级。表单与富文本暂不接管。</p>')+'</section>';
       organizeProperties();
       const textarea=properties.querySelector('textarea');if(textarea){textarea.value=nodes[0].data;textarea._ieNode=nodes[0];}
       properties.querySelector('.ie-text-nodes')?.addEventListener('change',e=>{commit();textarea._ieNode=nodes[Number(e.target.value)];textarea.value=textarea._ieNode.data;});
@@ -4129,9 +4553,9 @@ function installColorPanel({root,after,signal,copy,download,open}) {
       else if(action==='download'){try{const blob=new Blob([JSON.stringify(exportChanges(),null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Web-to-Figma-edits-v'+TOOLBAR_VERSION+'.json';a.setAttribute('data-figma-capture-ignore','1');document.documentElement.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);say('已下载修改记录，包含文案和样式前后值。');}catch{say('下载失败，请重试。',true);}}
     },{signal});
     function key(e){
-      if(!on()||mode!=='edit'||capturing)return false;if(advanced?.key(e))return true;const input=e.composedPath().some(n=>n instanceof Element&&n.matches('input,textarea,select,[contenteditable=true]'));
+      if(!on()||mode!=='edit'||capturing)return false;if(advanced?.key(e))return true;const input=e.composedPath().find(n=>n instanceof Element&&n.matches('input,textarea,select,[contenteditable=true]'));
       const handled=()=>{e.preventDefault();e.stopImmediatePropagation();return true;};
-      if(e.key==='Escape'){if(drag||draft){cancelDraft();drag=null;suppressClick=Date.now()+350;build();paint(getSelected());say('已取消本次修改。');return handled();}if(input){e.target.blur();return handled();}paused=true;stop();removeControls();sync();setStatus('已暂停编辑，网页可正常操作；点击继续编辑恢复。');return handled();}
+      if(e.key==='Escape'){if(drag||draft){cancelDraft();drag=null;suppressClick=Date.now()+350;build();paint(getSelected());say('已取消本次修改。');return handled();}if(input){input.blur();return handled();}paused=true;stop();removeControls();sync();setStatus('已暂停编辑，网页可正常操作；点击继续编辑恢复。');return handled();}
       if(input||paused)return false;
       if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){history(e.shiftKey);return handled();}
       if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){history(true);return handled();}
@@ -4231,7 +4655,7 @@ function installColorPanel({root,after,signal,copy,download,open}) {
         #${ROOT_ID} .inspector-panel button:disabled{opacity:.4;cursor:not-allowed;box-shadow:none}
         #${ROOT_ID} .inspector-panel .ip-tools{padding-top:12px;padding-bottom:8px}
         #${ROOT_ID} .inspector-panel .ip-tools>b{font-size:12px;font-weight:600;letter-spacing:-.15px}
-        #${ROOT_ID} .inspector-panel .ie-mode>div{width:100%;padding:3px;border:0;background:var(--muted);border-radius:7px;gap:3px}
+        #${ROOT_ID} .inspector-panel .ie-mode>[role=group]{width:100%;padding:3px;border:0;background:var(--muted);border-radius:7px;gap:3px}
         #${ROOT_ID} .inspector-panel .ie-mode [data-ie-mode]{flex:1;height:26px;min-width:0;border-radius:5px;font-size:11px;font-weight:500}
         #${ROOT_ID} .inspector-panel .ie-mode [aria-pressed=true]{color:var(--fg);background:var(--bg);box-shadow:0 1px 3px #09090b14,inset 0 0 0 1px #09090b06}
         #${ROOT_ID} .inspector-panel .ie-mode small{font-size:9px;color:var(--muted-fg);padding:1px 4px;border:1px solid var(--border);border-radius:4px;margin-left:5px}
@@ -4249,9 +4673,10 @@ function installColorPanel({root,after,signal,copy,download,open}) {
         #${ROOT_ID} .inspector-panel .ie-section h3>button:hover{background:var(--muted);color:var(--fg)}
         #${ROOT_ID} .inspector-panel .ie-section.ie-collapsed h3{margin:0}
         #${ROOT_ID} .inspector-panel .ie-caption{color:var(--muted-fg);font-size:10px}
-        #${ROOT_ID} .inspector-panel .ie-fig-field{height:28px;border:1px solid var(--ie-input);border-radius:6px;background:var(--bg);box-shadow:0 1px 2px #09090b04;transition:border-color .12s,box-shadow .12s}
+        #${ROOT_ID} .inspector-panel .ie-fig-field{height:28px;border:1px solid var(--ie-input);border-radius:6px;transition:border-color .12s,box-shadow .12s}
+        #${ROOT_ID} .inspector-panel :is(.ie-fig-field,.ie-fill-row){background:var(--w2f-field-fill, var(--bg));box-shadow:inset 0 0 0 1px #ffffffbd}
         #${ROOT_ID} .inspector-panel .ie-fig-field:hover{border-color:var(--border-2)}
-        #${ROOT_ID} .inspector-panel .ie-fig-field:focus-within{border-color:var(--ie-ring);box-shadow:0 0 0 2px rgba(0,144,255,.14);background:var(--bg)}
+        #${ROOT_ID} .inspector-panel .ie-fig-field:focus-within{border-color:var(--ie-ring);box-shadow:0 0 0 2px rgba(0,144,255,.14)}
         #${ROOT_ID} .inspector-panel .ie-fig-field>span{color:var(--muted-fg)}
         #${ROOT_ID} .inspector-panel .ie-fig-field input{color:var(--fg);font-variant-numeric:tabular-nums}
         #${ROOT_ID} .inspector-panel .ie-fig-field em{color:var(--faint);font-size:10px;padding-left:5px}
@@ -4264,7 +4689,7 @@ function installColorPanel({root,after,signal,copy,download,open}) {
         #${ROOT_ID} .inspector-panel .ie-spacing-toggle{border:1px solid transparent;color:var(--muted-fg);background:transparent}
         #${ROOT_ID} .inspector-panel .ie-spacing-toggle[aria-pressed=true]{background:var(--muted);border-color:var(--border);color:var(--fg-2)}
         #${ROOT_ID} .inspector-panel .ie-spacing-toggle:hover{background:var(--muted)}
-        #${ROOT_ID} .inspector-panel .ie-fill-row{border:1px solid var(--ie-input);background:var(--bg);border-radius:6px;box-shadow:0 1px 2px #09090b04}
+        #${ROOT_ID} .inspector-panel .ie-fill-row{border:1px solid var(--ie-input);border-radius:6px}
         #${ROOT_ID} .inspector-panel .ie-fill-row:focus-within{border-color:var(--ie-ring);box-shadow:0 0 0 2px rgba(0,144,255,.14)}
         #${ROOT_ID} .inspector-panel .ie-fill-row>.ie-fig-field{height:26px;border:0;box-shadow:none;background:transparent}
         #${ROOT_ID} .inspector-panel .ie-fill-row .ie-color-open{color:var(--muted-fg);width:26px;height:24px;border-left:1px solid var(--border);border-radius:0 4px 4px 0}
@@ -4272,7 +4697,6 @@ function installColorPanel({root,after,signal,copy,download,open}) {
         #${ROOT_ID} .inspector-panel .ie-alignment button,#${ROOT_ID} .inspector-panel .ie-flips button{background:var(--bg);border:1px solid var(--border);border-radius:5px;color:var(--muted-fg);box-shadow:0 1px 2px #09090b04}
         #${ROOT_ID} .inspector-panel .ie-alignment button:hover:not(:disabled),#${ROOT_ID} .inspector-panel .ie-flips button:hover{background:var(--muted);color:var(--fg)}
         #${ROOT_ID} .inspector-panel .ie-measured{font:400 10px/16px var(--mono);color:var(--muted-fg)}
-        #${ROOT_ID} .inspector-panel .ie-footer{background:var(--bg);box-shadow:0 -4px 12px -8px #09090b12}
         #${ROOT_ID} .inspector-panel .ie-footer button{font-weight:500;box-shadow:0 1px 2px #09090b05}
         #${ROOT_ID} .inspector-panel .ie-footer [data-pick]{background:var(--primary);border-color:var(--primary);color:var(--primary-fg)}
         #${ROOT_ID} .inspector-panel .ie-footer [data-pick]:hover{background:#262626;border-color:#262626}
@@ -4294,7 +4718,7 @@ function installColorPanel({root,after,signal,copy,download,open}) {
         #${ROOT_ID} .inspector-panel .ip-rating{border:1px solid var(--border);border-radius:5px;padding:2px 6px;font-weight:500}
         #${ROOT_ID} .inspector-panel .ip-status{font-size:10px;line-height:16px}
         #${ROOT_ID} .inspector-panel .ie-mode{padding:4px 12px 4px!important;gap:6px}
-        #${ROOT_ID} .inspector-panel .ie-mode>div{padding:2px;gap:2px;border-radius:8px;background:var(--muted)}
+        #${ROOT_ID} .inspector-panel .ie-mode>[role=group]{padding:2px;gap:2px;border-radius:8px;background:var(--muted)}
         #${ROOT_ID} .inspector-panel .ie-mode [data-ie-mode]{height:26px;padding:0 8px;border-radius:6px;font:500 12px/18px var(--font)}
         #${ROOT_ID} .inspector-panel .ie-mode [aria-pressed=true]{box-shadow:var(--shadow-sm)}
         #${ROOT_ID} .inspector-panel .ie-footer-primary{gap:8px}
@@ -4368,7 +4792,7 @@ function installColorPanel({root,after,signal,copy,download,open}) {
         if(hit?.nodeType===Node.TEXT_NODE&&hit.parentElement&&!root.contains(hit.parentElement)&&textNodes(hit.parentElement).includes(hit))return {el:hit.parentElement,node:hit};
         for(let n=el;n&&n!==document.body;n=n.parentElement){const nodes=textNodes(n);for(const node of nodes){const r=document.createRange();r.selectNodeContents(node);if([...r.getClientRects()].some(b=>e.clientX>=b.left-3&&e.clientX<=b.right+3&&e.clientY>=b.top-3&&e.clientY<=b.bottom+3))return {el:n,node};}if(nodes.length===1)return {el:n,node:nodes[0]};}return null;
       }
-      document.addEventListener('dblclick',e=>{if(!editing()||root.contains(e.target)||e.target.closest?.('[data-figma-capture-ignore]'))return;const found=nodeAt(e.target,e);if(!found)return;e.preventDefault();e.stopImmediatePropagation();beginText(found.el,found.node,{x:e.clientX,y:e.clientY});},{capture:true,signal});
+      document.addEventListener('dblclick',e=>{if(!editing()||e.composedPath().includes(root)||e.target.closest?.('[data-figma-capture-ignore]'))return;const found=nodeAt(e.target,e);if(!found)return;e.preventDefault();e.stopImmediatePropagation();beginText(found.el,found.node,{x:e.clientX,y:e.clientY});},{capture:true,signal});
       properties.addEventListener('click',e=>{if(e.target.closest('[data-ie-action=inline]')){const el=getSelected(),input=properties.querySelector('[data-ie-field=text]');beginText(el,input?._ieNode||textNodes(el)[0]);}},{signal});
       function candidates(el){
         const parent=el.parentElement;if(!parent)return [];const result=[];let count=0;
@@ -4419,7 +4843,7 @@ function installColorPanel({root,after,signal,copy,download,open}) {
       function openPalette(prop){
         if(!editing()||!getSelected()?.isConnected)return;finishText(true);closePalette(true);commit();const el=getSelected(),color=rgba(getComputedStyle(el).getPropertyValue(prop)),host=document.createElement('div');host.setAttribute('data-figma-capture-ignore','1');host.setAttribute('data-w2f-color-picker','1');host.style.cssText='all:initial;position:fixed;z-index:2147483647;box-sizing:border-box;display:block;pointer-events:auto';root.append(host);
         const ui=host.attachShadow({mode:'open'}),hsv=rgbToHsv(color.slice(0,3));palette={host,ui,prop,el,...hsv,a:color[3],format:'HEX',eyeAbort:null};
-        ui.innerHTML='<style>:host{color:#1f1f1f;font:12px/18px "Inter","InterVariable",-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}*{box-sizing:border-box}button,input,select{font:inherit;color:inherit}button{cursor:pointer}button:disabled{opacity:.4;cursor:default}.picker{width:100%;border:1px solid #e6e6e6;border-radius:14px;background:white;box-shadow:0 8px 35px #00000025;overflow:hidden}.head{display:flex;align-items:center;padding:10px 12px;border-bottom:1px solid #e6e6e6;gap:8px}.head strong{font-size:12px;font-weight:600;background:#f0f0f0;border-radius:5px;padding:5px 10px}.head span{font-size:10px;color:#8d8d8d;flex:1}.head button{border:0;background:transparent;padding:4px;display:flex}.body{padding:14px}.sv{height:178px;position:relative;border-radius:7px;border:1px solid #00000018;touch-action:none;cursor:crosshair;background:linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,transparent),hsl(var(--h) 100% 50%)}.sv .dot{position:absolute;pointer-events:none;width:13px;height:13px;border:2px solid white;box-shadow:0 0 0 1px #0004;border-radius:50%;transform:translate(-50%,-50%)}.sliders{display:grid;grid-template-columns:24px 1fr;gap:9px;margin:14px 0}.dropper{grid-row:1/3;border:0;background:none;padding:0;align-self:center;display:flex}.range{appearance:none;width:100%;height:12px;margin:0;border:1px solid #0001;border-radius:10px;cursor:pointer;outline-offset:3px}.range::-webkit-slider-thumb{appearance:none;width:18px;height:18px;border:2px solid white;border-radius:50%;box-shadow:0 0 0 1px #0004;background:transparent}.hue{background:linear-gradient(to right,red,#ff0,#0f0,#0ff,#00f,#f0f,red)}.alpha-wrap{border-radius:10px;height:12px;background:conic-gradient(#d9d9d9 25%,white 0 50%,#d9d9d9 0 75%,white 0);background-size:8px 8px}.fields{display:flex;gap:5px;min-width:0}.fields select{width:63px;border:1px solid #e4e4e4;border-radius:5px;background:white;padding:4px}.values{display:flex;flex:1;gap:1px;min-width:0}.values input{width:0;min-width:0;flex:1;border:0;background:#f0f0f0;padding:7px 4px;text-align:center;outline:none}.values input:first-child{border-radius:5px 0 0 5px}.values input:last-child{border-radius:0 5px 5px 0}.values input[aria-invalid=true]{box-shadow:inset 0 0 0 1px #e54d2e}.values input:focus{box-shadow:inset 0 0 0 1px #0090ff}.note{font-size:10px;color:#888;margin-top:9px;min-height:16px}.foot{display:flex;align-items:center;gap:7px;border-top:1px solid #ececec;padding:9px 12px}.preview{width:20px;height:20px;border-radius:4px;border:1px solid #0001}.hex{font:10px/16px monospace;flex:1;overflow:hidden}.foot button{font-size:11px;border:1px solid #e6e6e6;border-radius:5px;padding:4px 9px;background:white}.foot .done{background:#0090ff;color:white;border-color:#0090ff}</style><div class=picker role=dialog aria-label="颜色选择器"><div class=head><strong>自定义</strong><span>纯色填充</span><button data-close aria-label="关闭调色板">'+icon('close')+'</button></div><div class=body><div class=sv tabindex=0 role=slider aria-label="饱和度与亮度" aria-valuemin=0 aria-valuemax=100><i class=dot></i></div><div class=sliders><button class=dropper data-eye aria-label="从屏幕吸取颜色" title="从屏幕吸取颜色">'+icon('dropper')+'</button><input class="range hue" data-hue type=range min=0 max=360 step=1 aria-label="色相"><div class=alpha-wrap><input class="range alpha" data-alpha type=range min=0 max=100 step=1 aria-label="颜色不透明度"></div></div><div class=fields><select data-format aria-label="颜色格式"><option>HEX</option><option>RGB</option><option>HSL</option></select><div class=values></div></div><div class=note role=status>拖动即时预览；Esc 取消，完成保存。</div></div><div class=foot><i class=preview></i><span class=hex></span><button data-cancel>取消</button><button class=done data-done>完成</button></div></div>';
+        ui.innerHTML='<style>:host{color:#1f1f1f;font:12px/18px "Inter","InterVariable",-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}*{box-sizing:border-box}button,input,select{font:inherit;color:inherit}button{cursor:pointer}button:disabled{opacity:.4;cursor:default}.picker{width:100%;border:1px solid #e6e6e6;border-radius:14px;background:white;box-shadow:0 8px 35px #00000025;overflow:hidden}.head{display:flex;align-items:center;padding:10px 12px;border-bottom:1px solid #e6e6e6;gap:8px}.head strong{font-size:12px;font-weight:600;background:#f0f0f0;border-radius:5px;padding:5px 10px}.head span{font-size:10px;color:#8d8d8d;flex:1}.head button{border:0;background:transparent;padding:4px;display:flex}.body{padding:14px}.sv{height:178px;position:relative;border-radius:7px;border:1px solid #00000018;touch-action:none;cursor:crosshair;background:linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,transparent),hsl(var(--h) 100% 50%)}.sv .dot{position:absolute;pointer-events:none;width:13px;height:13px;border:2px solid white;box-shadow:0 0 0 1px #0004;border-radius:50%;transform:translate(-50%,-50%)}.sliders{display:grid;grid-template-columns:24px 1fr;gap:9px;margin:14px 0}.dropper{grid-row:1/3;border:0;background:none;padding:0;align-self:center;display:flex}.range{appearance:none;width:100%;height:12px;margin:0;border:1px solid #0001;border-radius:10px;cursor:pointer;outline-offset:3px}.range::-webkit-slider-thumb{appearance:none;width:18px;height:18px;border:2px solid white;border-radius:50%;box-shadow:0 0 0 1px #0004;background:transparent}.hue{background:linear-gradient(to right,red,#ff0,#0f0,#0ff,#00f,#f0f,red)}.alpha-wrap{border-radius:10px;height:12px;background:conic-gradient(#d9d9d9 25%,white 0 50%,#d9d9d9 0 75%,white 0);background-size:8px 8px}.fields{display:flex;gap:5px;min-width:0}.fields select{width:63px;border:1px solid #e4e4e4;border-radius:5px;background:white;padding:4px}.values{display:flex;flex:1;gap:1px;min-width:0}.values input{width:0;min-width:0;flex:1;border:0;background:#f0f0f0;padding:7px 4px;text-align:center;outline:none}.values input:first-child{border-radius:5px 0 0 5px}.values input:last-child{border-radius:0 5px 5px 0}.values input[aria-invalid=true]{box-shadow:inset 0 0 0 1px #e54d2e}.values input:focus{box-shadow:inset 0 0 0 1px #0090ff}.note{font-size:10px;color:#888;margin-top:9px;min-height:16px}.foot{display:flex;align-items:center;gap:7px;border-top:1px solid #ececec;padding:9px 12px}.preview{width:20px;height:20px;border-radius:4px;border:1px solid #0001}.hex{font:10px/16px monospace;flex:1;overflow:hidden}.foot button{font-size:11px;border:1px solid #e6e6e6;border-radius:5px;padding:4px 9px;background:white}.foot .done{background:#0090ff;color:white;border-color:#0090ff}</style><div class=picker role=dialog aria-label="颜色选择器"><div class=head><strong>自定义</strong><span>纯色填充</span><button data-close aria-label="关闭调色板">'+icon('close')+'</button></div><div class=body><div class=sv tabindex=0 role=slider aria-label="饱和度与亮度" aria-valuemin=0 aria-valuemax=100><i class=dot></i></div><div class=sliders><button class=dropper data-eye aria-label="从屏幕吸取颜色" title="从屏幕吸取颜色">'+icon('dropper')+'</button><input class="range hue" data-hue type=range min=0 max=360 step=1 aria-label="色相"><div class=alpha-wrap><input class="range alpha" data-alpha type=range min=0 max=100 step=1 aria-label="颜色不透明度"></div></div><div class=fields><select data-format aria-label="颜色格式"><option>HEX</option><option>RGB</option><option>HSL</option></select><div class=values></div></div><div class=note role=status>拖动预览，按 Esc 取消，点「完成」保存。</div></div><div class=foot><i class=preview></i><span class=hex></span><button data-cancel>取消</button><button class=done data-done>完成</button></div></div>';
         const polish=document.createElement('style');polish.textContent=`
           :host{--glass-blur-float:20px;--glass-sat-float:30%;--glass-fill-float:rgba(255,255,255,.97);--glass-stroke-float:rgba(255,255,255,.72);--glass-fill-soft:rgba(255,255,255,.55)}
           :host{color:#202020;font:12px/18px "Inter","InterVariable",-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;letter-spacing:-.003em;-webkit-font-smoothing:antialiased}
@@ -4433,11 +4857,11 @@ function installColorPanel({root,after,signal,copy,download,open}) {
           .note{font-size:10px;line-height:15px;color:#8d8d8d;margin-top:10px;min-height:14px}.foot{padding:9px 12px;gap:6px;border-color:rgba(16,16,16,.08);background:var(--glass-fill-soft)}.preview{width:16px;height:16px;border-radius:4px;flex:none;box-shadow:0 0 0 1px rgba(0,0,0,.08)}.hex{font:10px/16px ui-monospace,SFMono-Regular,Consolas,monospace;color:#646464;white-space:nowrap;text-overflow:ellipsis}
           .foot button{height:28px;padding:3px 10px;font-size:12px;font-weight:500;border-radius:6px;border-color:#e8e8e8;background:#fff;color:#202020;box-shadow:0 1px 2px rgba(0,0,0,.03)}.foot button:hover{background:#f0f0f0;border-color:#d9d9d9}
           .foot .done{background:#0a0a0a;border-color:#0a0a0a;color:#fff;box-shadow:0 1px 2px rgba(0,0,0,.16)}.foot .done:hover{background:#262626;border-color:#262626}
-        `;ui.append(polish);ui.querySelector('.head strong').textContent=prop==='color'?'文字颜色':'填充颜色';ui.querySelector('.head span').textContent='纯色';
+        `;ui.append(polish);glassControls?.addShadow(ui);ui.querySelector('.head strong').textContent=prop==='color'?'文字颜色':'填充颜色';ui.querySelector('.head span').textContent='纯色';
         const restoreDraggedPosition=installPaletteDragging(host,signal);
         function place(){if(!palette||palette.host!==host)return;const r=root.getBoundingClientRect(),width=Math.min(292,innerWidth-24);host.style.width=width+'px';if(restoreDraggedPosition())return;host.style.left=(r.left-width-64>=8?r.left-width-64:Math.max(8,Math.min(r.left,innerWidth-width-8)))+'px';host.style.top=Math.max(8,Math.min(r.top+90,innerHeight-host.offsetHeight-8))+'px';}
         const cssValue=()=>{const rgb=hsvToRgb(palette);return 'rgba('+rgb.join(', ')+', '+round(palette.a)+')';};
-        function values(){if(!palette)return;const p=palette,rgb=hsvToRgb(p),hsl=rgbToHsl(rgb),box=ui.querySelector('.values');const v=p.format==='HEX'?[hexColor(cssValue()).slice(1,7).toUpperCase(),round(p.a*100)]:p.format==='RGB'?[...rgb,round(p.a*100)]:[round(hsl[0]),round(hsl[1]*100),round(hsl[2]*100),round(p.a*100)];box.dataset.colorFormat=p.format;box.innerHTML=v.map((value,i)=>'<label class="value-cell"><input data-component='+i+' value="'+value+'" aria-label="'+(p.format==='HEX'?i?'颜色透明度百分比':'十六进制颜色':(p.format==='RGB'?['红','绿','蓝','颜色透明度百分比']:['色相','饱和度','亮度','颜色透明度百分比'])[i])+'" autocomplete=off spellcheck=false><span>'+(i===v.length-1?'透明度 %':p.format==='HEX'?'HEX':(p.format==='RGB'?['R','G','B']:['H °','S %','L %'])[i])+'</span></label>').join('');}
+        function values(){if(!palette)return;const p=palette,rgb=hsvToRgb(p),hsl=rgbToHsl(rgb),box=ui.querySelector('.values');const v=p.format==='HEX'?[hexColor(cssValue()).slice(1,7).toUpperCase(),round(p.a*100)]:p.format==='RGB'?[...rgb,round(p.a*100)]:[round(hsl[0]),round(hsl[1]*100),round(hsl[2]*100),round(p.a*100)];box.dataset.colorFormat=p.format;box.innerHTML=v.map((value,i)=>'<label class="value-cell"><input data-component='+i+' value="'+value+'" aria-label="'+(p.format==='HEX'?i?'颜色透明度百分比':'十六进制颜色':(p.format==='RGB'?['红','绿','蓝','颜色透明度百分比']:['色相','饱和度','亮度','颜色透明度百分比'])[i])+'" autocomplete=off spellcheck=false><span>'+(i===v.length-1?(p.format==='HEX'?'透明度 %':'A %'):p.format==='HEX'?'HEX':(p.format==='RGB'?['R','G','B']:['H °','S %','L %'])[i])+'</span></label>').join('');}
         function render(rebuild=false){if(!palette||palette.host!==host)return;const p=palette;ui.querySelector('.sv').style.setProperty('--h',p.h);ui.querySelector('.sv').setAttribute('aria-valuenow',round(p.v*100));const dot=ui.querySelector('.dot');dot.style.left=p.s*100+'%';dot.style.top=(1-p.v)*100+'%';ui.querySelector('[data-hue]').value=p.h;ui.querySelector('[data-alpha]').value=p.a*100;const rgb=hsvToRgb(p);ui.querySelector('.alpha').style.background='linear-gradient(to right,rgba('+rgb.join(',')+',0),rgb('+rgb.join(',')+'))';ui.querySelector('.preview').style.background=cssValue();ui.querySelector('.hex').textContent=hexColor(cssValue()).toUpperCase();if(rebuild)values();}
         function apply(){if(!palette||!palette.el.isConnected)return;try{setDraft({kind:'style',el:palette.el,prop:palette.prop},{value:cssValue(),priority:'important'});draft.title='修改'+(prop==='color'?'文字颜色':'背景填充');render();updateColorRows();const input=properties.querySelector('[data-ie-field='+prop+']');if(input)input.value=hexColor(cssValue());}catch(e){ui.querySelector('.note').textContent=e.message;}}
         const sv=ui.querySelector('.sv');let pointerId=null;
@@ -4452,19 +4876,22 @@ function installColorPanel({root,after,signal,copy,download,open}) {
         ui.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();closePalette(false);}e.stopPropagation();},{signal});render(true);place();host._place=place;
       }
       properties.addEventListener('click',e=>{const b=e.target.closest('[data-ie-color]');if(b)openPalette(b.dataset.ieColor);},{signal});
-      document.addEventListener('pointerdown',e=>{if(palette&&!palette.host.contains(e.target)&&!e.composedPath().some(n=>n?.dataset?.ieColor))closePalette(true);},{capture:true,signal});
+      document.addEventListener('pointerdown',e=>{if (!palette) return;
+        // At document level the event target is the outer toolbar shadow host.
+        const path=e.composedPath();
+        if(!path.includes(palette.host)&&!path.some(n=>n?.dataset?.ieColor))closePalette(true);},{capture:true,signal});
       window.addEventListener('resize',()=>palette?.host._place(),{signal});
       const textObserver=new MutationObserver(()=>{if(inline&&(!inline.el.isConnected||inline.span.parentNode!==inline.el)){finishText(false);say('网页更新了该文字，请重新选择后编辑。',true);}});textObserver.observe(document.documentElement,{childList:true,subtree:true});signal.addEventListener('abort',()=>textObserver.disconnect(),{once:true});
       return {icon,hexColor,updateColorRows,finishText,closePalette,containsText:c=>!!inline&&inline.node===c.node&&inline.el===c.el&&inline.span.parentNode===inline.el,textActive:()=>!!inline,owns:el=>!!inline?.span.contains(el)||!!palette?.host.contains(el),snapEnabled:()=>snapOn,startSnap,snap,snapResize,drawGuides,
         key(e){if(palette&&e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();closePalette(false);say('已取消本次颜色修改。');return true;}if(!inline)return false;if(e.key==='Escape'||((e.ctrlKey||e.metaKey)&&e.key==='Enter')){e.preventDefault();e.stopImmediatePropagation();finishText(e.key!=='Escape');return true;}if(!e.isComposing&&!e.ctrlKey&&!e.metaKey&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopImmediatePropagation();insertInlineText(e.key==='Enter'?String.fromCharCode(10):' ');}return true;},
-        bypass(e){if(inline){if(inline.span.contains(e.target))return true;if(e.type==='pointerdown')finishText(true);}if(e.type==='click'&&editing()&&!root.contains(e.target)&&!e.target.closest?.('[data-figma-capture-ignore]')){if(e.detail>=2&&lastClicked&&(e.target===lastClicked||lastClicked.contains(e.target)||e.target.contains(lastClicked))&&Date.now()-lastClickAt<600){lastClickAt=0;e.preventDefault();e.stopImmediatePropagation();return true;}lastClicked=e.target;lastClickAt=Date.now();}return false;}
+        bypass(e){if(inline){if(inline.span.contains(e.target))return true;if(e.type==='pointerdown')finishText(true);}if(e.type==='click'&&editing()&&!e.composedPath().includes(root)&&!e.target.closest?.('[data-figma-capture-ignore]')){if(e.detail>=2&&lastClicked&&(e.target===lastClicked||lastClicked.contains(e.target)||e.target.contains(lastClicked))&&Date.now()-lastClickAt<600){lastClickAt=0;e.preventDefault();e.stopImmediatePropagation();return true;}lastClicked=e.target;lastClickAt=Date.now();}return false;}
       };
     }
 
     advanced=installAdvancedEditor();
     return {
       owns:el=>!!controls?.contains(el)||!!advanced?.owns(el),hidden:()=>capturing||(mode==='edit'&&paused)||!!advanced?.textActive(),busy:()=>!!drag||!!draft||!!advanced?.textActive(),
-      bypass:e=>{if(advanced?.bypass(e))return true;if(e.type==='pointerdown'&&!drag)suppressClick=0;if(e.isTrusted&&Date.now()<suppressClick&&e.type==='click'&&!root.contains(e.target)&&!e.target.closest?.('[data-figma-capture-ignore]')){suppressClick=0;e.preventDefault();e.stopImmediatePropagation();return true;}return capturing||(mode==='edit'&&paused)||!!drag;},
+      bypass:e=>{if(advanced?.bypass(e))return true;if(e.type==='pointerdown'&&!drag)suppressClick=0;if(e.isTrusted&&Date.now()<suppressClick&&e.type==='click'&&!e.composedPath().includes(root)&&!e.target.closest?.('[data-figma-capture-ignore]')){suppressClick=0;e.preventDefault();e.stopImmediatePropagation();return true;}return capturing||(mode==='edit'&&paused)||!!drag;},
       picking:()=>editing(),beforeSelect:()=>{advanced?.finishText(true);advanced?.closePalette(true);commit();},selectionChanged:()=>{syncDemo();if(mode==='edit'){if(lastSelection!==getSelected()){lastSelection=getSelected();say(lastSelection?'已选中，可直接修改属性；悬停其他元素自动测距。':'点击网页元素开始编辑。');}build();panel.querySelector('.ip-detail').hidden=true;panel.querySelector('.ip-empty').hidden=true;}},
       sync,key,resume:()=>{if(mode==='edit'){paused=false;sync();}}
     };

@@ -11,17 +11,23 @@
     return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('font resource timeout')),ms)})]).finally(()=>clearTimeout(timer));
   }
   async function resource(url) {
+    const job = window.__webToFigmaCaptureOptions;
+    const signal = job?.controller?.signal;
+    signal?.throwIfAborted();
     if (session.resources.has(url)) return session.resources.get(url);
     const promise = (async()=>{
       try {
-        const response=await fetch(url,{signal:AbortSignal.timeout(4500),credentials:'omit'});
+        const timeout = AbortSignal.timeout(4500);
+        const response = await fetch(url, { signal: signal ? AbortSignal.any([signal, timeout]) : timeout, credentials: 'omit' });
         if(!response.ok)throw Error(`HTTP ${response.status}`);
         const bytes=new Uint8Array(await response.arrayBuffer());
         if(bytes.length>MAX_BYTES)throw Error('font resource too large');
         return bytes;
       } catch(error) {
+        signal?.throwIfAborted();
         if(url.startsWith('data:')||!globalThis.chrome?.runtime?.sendMessage)throw error;
-        const response=await timed(chrome.runtime.sendMessage({type:'FIGMA_CAPTURE_FETCH_ASSET',url}));
+        const request = chrome.runtime.sendMessage({type:'FIGMA_CAPTURE_FETCH_ASSET',url});
+        const response = await timed(job?.waitForResource ? job.waitForResource(request) : request);
         if(!response?.ok||!response.base64||response.base64.length>MAX_BYTES*1.4)throw Error('font proxy failed');
         return Uint8Array.from(atob(response.base64),c=>c.charCodeAt(0));
       }
@@ -68,6 +74,7 @@
     // Most applications import fonts from their base stylesheets. Avoid fetching
     // every business component sheet once all requested families were found.
     while(pending.length&&seen.size<MAX_CSS) {
+      window.__webToFigmaCaptureOptions?.controller?.signal.throwIfAborted();
       const batch=[];
       while(pending.length&&batch.length<6&&seen.size<MAX_CSS){const url=pending.shift();if(!seen.has(url)){seen.add(url);batch.push(url)}}
       const loaded=await Promise.allSettled(batch.map(async url=>({url,text:new TextDecoder().decode(await resource(url))})));
@@ -188,5 +195,5 @@
     return host;
   }
 
-  globalThis.__webToFigmaFontIcons={version:'1.6.6',begin,create,stats:()=>({...session?.stats}),end:()=>{session=null}};
+  globalThis.__webToFigmaFontIcons={version:'1.6.7',begin,create,stats:()=>({...session?.stats}),end:()=>{session=null}};
 })();

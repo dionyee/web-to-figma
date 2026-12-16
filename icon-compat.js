@@ -72,7 +72,9 @@
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
     try {
-      const response = await fetch(url, { ...options, signal: controller.signal });
+      const jobSignal = window.__webToFigmaCaptureOptions?.controller?.signal;
+      const signal = jobSignal ? AbortSignal.any([jobSignal, controller.signal]) : controller.signal;
+      const response = await fetch(url, { ...options, signal });
       // Keep the timeout active while the body is streaming, not just until headers arrive.
       const text = response.ok ? await response.text() : null;
       return { ok: response.ok, text };
@@ -96,16 +98,18 @@
       // Fall through to the extension fetch proxy.
     }
 
-    if (typeof chrome === "undefined" || !chrome.runtime?.sendMessage) return null;
+    const job = window.__webToFigmaCaptureOptions;
+    if (job?.controller?.signal.aborted || typeof chrome === "undefined" || !chrome.runtime?.sendMessage) return null;
     let proxyTimer;
     try {
-      const result = await Promise.race([
+      const request = Promise.race([
         chrome.runtime.sendMessage({
           type: "FIGMA_CAPTURE_FETCH_ASSET",
           url: absoluteUrl,
         }),
         new Promise((resolve) => { proxyTimer = setTimeout(() => resolve(null), FETCH_TIMEOUT_MS); }),
       ]);
+      const result = await (job?.waitForResource ? job.waitForResource(request) : request);
       if (!result?.ok || !result.base64) return null;
       const text = decodeBase64Utf8(result.base64);
       return /<svg[\s>]/i.test(text) ? text : null;
@@ -442,6 +446,7 @@
     };
     // Small bounded batches overlap network waits and yield between DOM mutation batches.
     for (let i = 0; i < elements.length; i += 6) {
+      window.__webToFigmaCaptureOptions?.controller?.signal.throwIfAborted();
       const results = await Promise.allSettled(elements.slice(i, i + 6).map(processElement));
       for (const result of results) if (result.status === "rejected") state.failures.push(String(result.reason));
       await yieldIfBusy();
@@ -601,6 +606,7 @@
     };
     let lastYield = performance.now();
     for (let i = 0; i < uses.length; i += 6) {
+      window.__webToFigmaCaptureOptions?.controller?.signal.throwIfAborted();
       const results = await Promise.allSettled(uses.slice(i, i + 6).map(processUse));
       for (const result of results) if (result.status === "rejected") state.failures.push(String(result.reason));
       if (performance.now() - lastYield >= 8) {
@@ -687,5 +693,5 @@
     svgTemplateCache = null;
   }
 
-  window.__webToFigmaIconCompat = { begin, end, version: "1.6.6" };
+  window.__webToFigmaIconCompat = { begin, end, version: "1.6.7" };
 })();
